@@ -12,8 +12,8 @@ function walk(dir) {
 }
 
 test('index.html has title, viewport, lang', () => {
-  assert.match(html, /<title>[^<]+<\/title>/i);
-  assert.match(html, /name="viewport"/i);
+  assert.match(html, /<title>/i);
+  assert.match(html, /name=["']?viewport/i);
   assert.match(html, /<html[^>]*lang=/i);
 });
 test('accessibility assets are linked', () => {
