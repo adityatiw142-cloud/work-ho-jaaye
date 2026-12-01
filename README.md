@@ -34,3 +34,10 @@ Set `GEMINI_API_KEY` (required for AI judge) and optionally `GEMINI_MODEL` in Ve
 
 ## Known limits
 Shared leaderboard needs a database (`api/rooms.js` is a stub). Verdicts are for fun.
+
+## Project structure
+- `index.html` – markup only
+- `assets/css/styles.css` – all styles
+- `assets/js/NN-*.js` – app logic split by feature (loaded in order, no build step)
+- `api/` – serverless functions (`judge.js` Gemini proxy, `_guard.cjs` rate limit and sanitizing)
+- `tests/` – unit and structure tests, run by CI
