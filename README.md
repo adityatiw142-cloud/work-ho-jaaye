@@ -41,3 +41,5 @@ Shared leaderboard needs a database (`api/rooms.js` is a stub). Verdicts are for
 - `assets/js/NN-*.js` – app logic split by feature (loaded in order, no build step)
 - `api/` – serverless functions (`judge.js` Gemini proxy, `_guard.cjs` rate limit and sanitizing)
 - `tests/` – unit and structure tests, run by CI
+
+The app script is split into ordered classic scripts that share one global scope (the old IIFE wrapper was removed), grouped by feature: one file per section.
