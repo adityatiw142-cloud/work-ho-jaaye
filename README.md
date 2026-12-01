@@ -1,13 +1,36 @@
 # RoomCo 🏛️ — Hostel ka apna Supreme Court
 
-Mess ka khaana ho ya roommate ka drama, har hostel crime ka verdict.
+AI-powered hostel court. Upload a mess thali photo or file a roommate dispute and get a funny, fair verdict in ~30 seconds, powered by Google Gemini.
 
-## Deploy on Vercel
-1. Import this repository in Vercel and choose **Other** (no build command required).
-2. Set `GEMINI_API_KEY` in Project Settings → Environment Variables to enable the Gemini judge. `GEMINI_MODEL` is optional.
-3. Deploy/redeploy. Without the key, built-in offline verdicts remain available.
+## Features
+- **Mess Court** – rate food, get a roast and an auto-written complaint letter for the warden
+- **Room Court** – both roommates argue, the judge assigns blame %, punishments and expense split
+- **Saza Wheel** – punishment tracker with 48-hour deadlines
+- **Rankings, XP, streaks, achievements** – gamified, stored locally
+- **Offline fallback verdicts** if the Gemini key is missing or rate-limited
 
-## Test
-Run `npm test` in Node.js.
+## Tech
+Static HTML/CSS/JS frontend, Vercel serverless functions in `/api`, Gemini API for verdicts. No build step.
 
-Progress is browser-local. `api/rooms.js` remains a placeholder; the shared leaderboard requires a database integration.
+## Architecture
+`index.html` (UI) → `/api/*` (serverless, input sanitization + rate limiting via `api/_guard.cjs`) → Gemini API. Progress is saved in `localStorage`.
+
+## Security
+- API key only in env vars, never in client code
+- Input sanitization, payload size limits, per-IP rate limiting
+- Security headers via `vercel.json` (HSTS, nosniff, frame deny, referrer policy)
+- The PIN gate is a fun lock, not authentication
+
+## Accessibility
+Skip link, landmarks, ARIA labels on icon controls, keyboard operable custom controls, visible focus, reduced-motion support, live regions for verdicts.
+
+## Setup
+```bash
+npm install
+npm test
+npx vercel dev
+```
+Set `GEMINI_API_KEY` (required for AI judge) and optionally `GEMINI_MODEL` in Vercel → Settings → Environment Variables.
+
+## Known limits
+Shared leaderboard needs a database (`api/rooms.js` is a stub). Verdicts are for fun.
