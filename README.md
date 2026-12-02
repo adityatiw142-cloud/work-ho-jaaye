@@ -1,45 +1,77 @@
 # RoomCo 🏛️ — Hostel ka apna Supreme Court
 
-AI-powered hostel court. Upload a mess thali photo or file a roommate dispute and get a funny, fair verdict in ~30 seconds, powered by Google Gemini.
+[![CI](https://github.com/Aditiw14/RoomCourt/actions/workflows/ci.yml/badge.svg)](https://github.com/Aditiw14/RoomCourt/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
+
+RoomCo is an AI-powered hostel court. Upload a mess thali photo or file a roommate dispute and get a funny, fair verdict in about 30 seconds, powered by Google Gemini.
+
+## The problem
+
+Hostel life runs on small disputes: bad mess food, shared expenses, roommate rules. They usually end in arguments or in nothing at all. RoomCo turns them into a structured, light-hearted process: submit the case, get an impartial AI verdict with a fair split of blame and expenses, and a punishment to carry out.
 
 ## Features
-- **Mess Court** – rate food, get a roast and an auto-written complaint letter for the warden
-- **Room Court** – both roommates argue, the judge assigns blame %, punishments and expense split
-- **Saza Wheel** – punishment tracker with 48-hour deadlines
-- **Rankings, XP, streaks, achievements** – gamified, stored locally
-- **Offline fallback verdicts** if the Gemini key is missing or rate-limited
 
-## Tech
-Static HTML/CSS/JS frontend, Vercel serverless functions in `/api`, Gemini API for verdicts. No build step.
+- **Mess Court**: rate the food, get a roast and an auto-written complaint letter for the warden.
+- **Room Court**: both roommates argue, the judge assigns blame percentages, punishments and an expense split.
+- **Saza Wheel**: punishment tracker with 48-hour deadlines.
+- **Rankings, XP, streaks and achievements**: gamified progress stored in the browser.
+- **Offline fallback verdicts** when the Gemini key is missing or rate-limited.
+- **Accessible by design**: skip link, landmarks, ARIA labels, keyboard support, visible focus and reduced-motion support.
 
-## Architecture
-`index.html` (UI) → `/api/*` (serverless, input sanitization + rate limiting via `api/_guard.cjs`) → Gemini API. Progress is saved in `localStorage`.
+## Tech stack
 
-## Security
-- API key only in env vars, never in client code
-- Input sanitization, payload size limits, per-IP rate limiting
-- Security headers via `vercel.json` (HSTS, nosniff, frame deny, referrer policy)
-- The PIN gate is a fun lock, not authentication
-
-## Accessibility
-Skip link, landmarks, ARIA labels on icon controls, keyboard operable custom controls, visible focus, reduced-motion support, live regions for verdicts.
-
-## Setup
-```bash
-npm install
-npm test
-npx vercel dev
-```
-Set `GEMINI_API_KEY` (required for AI judge) and optionally `GEMINI_MODEL` in Vercel → Settings → Environment Variables.
-
-## Known limits
-Shared leaderboard needs a database (`api/rooms.js` is a stub). Verdicts are for fun.
+Vanilla HTML, CSS and JavaScript (no build step), Vercel serverless functions, Google Gemini API, Node test runner, ESLint, Prettier and GitHub Actions.
 
 ## Project structure
-- `index.html` – markup only
-- `assets/css/styles.css` – all styles
-- `assets/js/NN-*.js` – app logic split by feature (loaded in order, no build step)
-- `api/` – serverless functions (`judge.js` Gemini proxy, `_guard.cjs` rate limit and sanitizing)
-- `tests/` – unit and structure tests, run by CI
 
-The app script is split into ordered classic scripts that share one global scope (the old IIFE wrapper was removed), grouped by feature: one file per section.
+```text
+index.html              markup only
+assets/css/             styles.css, a11y.css
+assets/js/NN-*.js       app logic, one file per feature, loaded in numeric order
+assets/js/a11y.js       runtime accessibility enhancements
+api/judge.js            Gemini proxy (POST verdicts, GET availability)
+api/_guard.cjs          rate limiting, payload cap and input sanitizing
+api/rooms.js            shared leaderboard stub
+tests/                  unit, API, accessibility and header tests
+docs/ARCHITECTURE.md    request flow and design decisions
+```
+
+## Getting started
+
+    git clone https://github.com/Aditiw14/RoomCourt.git
+    cd RoomCourt
+    npm ci
+    npm run check
+    npx vercel dev
+
+Set `GEMINI_API_KEY` in your environment (or in Vercel under Settings, Environment Variables) to enable the AI judge.
+
+| Variable         | Required | Purpose                               |
+| ---------------- | -------- | ------------------------------------- |
+| `GEMINI_API_KEY` | Yes      | Authenticates calls to the Gemini API |
+
+## Scripts
+
+| Command                 | What it does                          |
+| ----------------------- | ------------------------------------- |
+| `npm test`              | Runs the unit and structure tests     |
+| `npm run test:coverage` | Runs tests with a coverage report     |
+| `npm run lint`          | Lints with ESLint                     |
+| `npm run format`        | Formats with Prettier                 |
+| `npm run format:check`  | Verifies formatting (used in CI)      |
+| `npm run check`         | Lint, format check and tests together |
+
+## Security
+
+- API key lives only in server-side environment variables.
+- Input sanitizing, payload size limits and per-IP rate limiting on the judge endpoint.
+- Security headers via `vercel.json`: Content-Security-Policy where compatible, HSTS, nosniff, frame denial, referrer and permissions policies.
+- The PIN gate is a fun lock, not authentication. See [SECURITY.md](SECURITY.md).
+
+## Known limitations
+
+The shared leaderboard needs a database (`api/rooms.js` is a stub). Verdicts are for fun.
+
+## License
+
+[MIT](LICENSE)

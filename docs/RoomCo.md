@@ -6,7 +6,7 @@ Judge aa rahe hain… [😎**You**](#me)
 
 Hostel ka apna supreme court
 
-# Objection, *bhai.*
+# Objection, _bhai._
 
 Mess ka khaana ho ya roommate ka drama, har hostel crime ka verdict 30 second mein. AI judge, zero mercy.
 
