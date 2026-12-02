@@ -32,7 +32,7 @@ assets/js/NN-*.js       app logic, one file per feature, loaded in numeric order
 assets/js/a11y.js       runtime accessibility enhancements
 api/judge.js            Gemini proxy (POST verdicts, GET availability)
 api/_guard.cjs          rate limiting, payload cap and input sanitizing
-api/rooms.js            shared leaderboard stub
+api/rooms.js            shared leaderboard (Upstash Redis, optional)
 tests/                  unit, API, accessibility and header tests
 docs/ARCHITECTURE.md    request flow and design decisions
 ```
@@ -71,7 +71,7 @@ Set `GEMINI_API_KEY` in your environment (or in Vercel under Settings, Environme
 
 ## Known limitations
 
-The shared leaderboard needs a database (`api/rooms.js` is a stub). Verdicts are for fun.
+The shared leaderboard needs Upstash Redis credentials; without them progress stays in the browser. Verdicts are for fun.
 
 ## License
 
@@ -83,7 +83,6 @@ See [docs/API.md](docs/API.md) for the endpoints, status codes and request guard
 
 ## Roadmap
 
-- Shared leaderboard backed by a hosted key-value store (the `api/rooms.js` stub is ready for it).
 - Installable offline app (service worker and web manifest).
 - Hindi and English toggle for verdict text.
 - Per-hostel rooms with invite codes.
@@ -91,3 +90,14 @@ See [docs/API.md](docs/API.md) for the endpoints, status codes and request guard
 ## Contributing and changelog
 
 Contributions are welcome, see [CONTRIBUTING.md](CONTRIBUTING.md). Notable changes are listed in [CHANGELOG.md](CHANGELOG.md).
+
+## Shared leaderboard (optional)
+
+Rooms can compete across devices through a small Upstash Redis database. Create a free database at upstash.com and add these variables in Vercel (Settings, Environment Variables), then redeploy:
+
+| Variable                   | Purpose                       |
+| -------------------------- | ----------------------------- |
+| `UPSTASH_REDIS_REST_URL`   | REST endpoint of the database |
+| `UPSTASH_REDIS_REST_TOKEN` | REST token (keep it secret)   |
+
+Vercel's own Upstash integration sets `KV_REST_API_URL` and `KV_REST_API_TOKEN`, which work too. Without these variables the app keeps progress in the browser only. Room data expires after 30 days without an update.

@@ -2,6 +2,13 @@
 
 All notable changes to this project are documented here.
 
+## [1.2.0] - 2026-12-02
+
+### Added
+
+- Shared leaderboard: `api/rooms.js` now stores room documents in Upstash Redis (optional, falls back to browser-only progress)
+- `.env.example` and endpoint tests against an in-memory Redis fake
+
 ## [1.1.0] - 2026-12-02
 
 ### Added
