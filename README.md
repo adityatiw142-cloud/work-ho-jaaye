@@ -1,6 +1,7 @@
 # RoomCo 🏛️ — Hostel ka apna Supreme Court
 
 [![CI](https://github.com/Aditiw14/RoomCourt/actions/workflows/ci.yml/badge.svg)](https://github.com/Aditiw14/RoomCourt/actions/workflows/ci.yml)
+[![CodeQL](https://github.com/Aditiw14/RoomCourt/actions/workflows/codeql.yml/badge.svg)](https://github.com/Aditiw14/RoomCourt/actions/workflows/codeql.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
 RoomCo is an AI-powered hostel court. Upload a mess thali photo or file a roommate dispute and get a funny, fair verdict in about 30 seconds, powered by Google Gemini.
@@ -75,3 +76,18 @@ The shared leaderboard needs a database (`api/rooms.js` is a stub). Verdicts are
 ## License
 
 [MIT](LICENSE)
+
+## API
+
+See [docs/API.md](docs/API.md) for the endpoints, status codes and request guards.
+
+## Roadmap
+
+- Shared leaderboard backed by a hosted key-value store (the `api/rooms.js` stub is ready for it).
+- Installable offline app (service worker and web manifest).
+- Hindi and English toggle for verdict text.
+- Per-hostel rooms with invite codes.
+
+## Contributing and changelog
+
+Contributions are welcome, see [CONTRIBUTING.md](CONTRIBUTING.md). Notable changes are listed in [CHANGELOG.md](CHANGELOG.md).

@@ -40,4 +40,68 @@ function guard(req, res, { maxBody = 100000 } = {}) {
   return true;
 }
 
-module.exports = { sanitize, rateLimit, clientIp, guard, _hits: hits };
+const BLOCKED_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+const IMAGE_DATA_URL = /^data:image\/(?:png|jpe?g|webp|gif);base64,[A-Za-z0-9+/=]+$/;
+const PURE_BASE64 = /^[A-Za-z0-9+/=\r\n]+$/;
+const MIN_RAW_IMAGE_LENGTH = 20000;
+
+function cleanText(text, max) {
+  // eslint-disable-next-line no-control-regex
+  return text
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '')
+    .replace(/[<>]/g, '')
+    .trim()
+    .slice(0, max);
+}
+
+/**
+ * Recursively sanitizes a parsed JSON body: trims text, drops control characters and
+ * angle brackets, caps depth, array length and key count, and removes prototype-pollution
+ * keys. A few large image payloads (data URLs or long base64 strings) are kept intact up
+ * to maxImage; any further long strings are truncated like normal text.
+ */
+function sanitizeDeep(value, options = {}, depth = 0) {
+  const o = {
+    maxString: 4000,
+    maxImage: 4000000,
+    maxImages: 3,
+    maxDepth: 8,
+    maxItems: 200,
+    maxKeys: 50,
+    ...options,
+  };
+  if (!o.state) o.state = { images: 0 };
+  if (typeof value === 'string') {
+    const looksLikeImage =
+      value.length <= o.maxImage &&
+      (IMAGE_DATA_URL.test(value) ||
+        (value.length >= MIN_RAW_IMAGE_LENGTH && PURE_BASE64.test(value)));
+    if (looksLikeImage && o.state.images < o.maxImages) {
+      o.state.images += 1;
+      return value;
+    }
+    return cleanText(value, o.maxString);
+  }
+  if (typeof value === 'number') return Number.isFinite(value) ? value : 0;
+  if (typeof value === 'boolean' || value === null) return value;
+  if (depth >= o.maxDepth) return null;
+  if (Array.isArray(value))
+    return value.slice(0, o.maxItems).map((v) => sanitizeDeep(v, o, depth + 1));
+  if (value && typeof value === 'object') {
+    const out = {};
+    for (const key of Object.keys(value).slice(0, o.maxKeys)) {
+      if (!BLOCKED_KEYS.has(key)) out[key] = sanitizeDeep(value[key], o, depth + 1);
+    }
+    return out;
+  }
+  return null;
+}
+
+module.exports = {
+  sanitizeDeep,
+  sanitize,
+  rateLimit,
+  clientIp,
+  guard,
+  _hits: hits,
+};

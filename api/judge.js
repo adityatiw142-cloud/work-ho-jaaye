@@ -1,4 +1,4 @@
-const { guard } = require('./_guard.cjs');
+const { guard, sanitizeDeep } = require('./_guard.cjs');
 // Secure Gemini proxy for RoomCo. Configure GEMINI_API_KEY in Vercel.
 const MAX_PROMPT_CHARS = 8000;
 const MAX_IMAGE_BYTES = 3 * 1024 * 1024;
@@ -6,6 +6,8 @@ const ALLOWED_IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
 
 module.exports = async function judge(req, res) {
   if (req.method === 'POST' && !guard(req, res, { maxBody: 4000000 })) return;
+  if (req.method === 'POST' && req.body && typeof req.body === 'object')
+    req.body = sanitizeDeep(req.body);
 
   res.setHeader('Cache-Control', 'no-store');
   if (req.method === 'GET')
