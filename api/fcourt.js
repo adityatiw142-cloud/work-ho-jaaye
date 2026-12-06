@@ -31,29 +31,35 @@ async function candidates(key) {
     const r = await tmo(GURL + 'models?pageSize=200', { headers: { 'x-goog-api-key': key } }, 2500);
     if (r.ok) {
       const j = await r.json();
-      const score = x => (/preview|exp/.test(x) ? 2 : 0) + (/lite/.test(x) ? 1 : 0);
+      const score = x => (/preview|exp/.test(x) ? 2 : 0) + (/lite/.test(x) ? 0 : 1);
       const ms = (j.models || [])
-        .filter(m => /flash/.test(m.name) && !/image|tts|live|audio|embed|robot|computer|thinking/.test(m.name) && (m.supportedGenerationMethods || []).includes('generateContent'))
+        .filter(m => /flash/.test(m.name) && !/image|tts|live|audio|embed|robot|computer/.test(m.name) && (m.supportedGenerationMethods || []).includes('generateContent'))
         .map(m => m.name.replace('models/', ''))
         .sort((x, y) => (score(x) - score(y)) || (y > x ? 1 : -1));
       out.push(...ms);
     }
   } catch (e) {}
   out.push('gemini-flash-latest');
-  return [...new Set(out)].slice(0, 4);
+  return [...new Set(out)].slice(0, 3);
 }
+const call = (m, prompt, key, cfg, ms) => tmo(`${GURL}models/${m}:generateContent`, {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+  body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: cfg })
+}, ms);
 async function gem(prompt) {
   const key = process.env.GEMINI_API_KEY;
   if (!key) throw new Error('GEMINI_API_KEY missing on Vercel');
+  const end = Date.now() + 24000;
   let last = 'no Gemini model worked';
   for (const m of await candidates(key)) {
+    const ms = Math.min(12000, end - Date.now());
+    if (ms < 2500) break;
+    const base = { responseMimeType: 'application/json', temperature: 1, maxOutputTokens: 900 };
     let r;
     try {
-      r = await tmo(`${GURL}models/${m}:generateContent`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
-        body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { responseMimeType: 'application/json', temperature: 1 } })
-      }, 6500);
+      r = await call(m, prompt, key, { ...base, thinkingConfig: { thinkingBudget: 0 } }, ms);
+      if (r.status === 400) r = await call(m, prompt, key, base, Math.max(2500, Math.min(12000, end - Date.now())));
     } catch (e) { last = `${m}: ${e.name === 'AbortError' ? 'timeout' : e.message}`; continue; }
     if (r.ok) {
       const j = await r.json();
@@ -62,7 +68,7 @@ async function gem(prompt) {
       catch (e) { last = `${m}: JSON parse failed`; continue; }
     }
     last = `Gemini ${r.status} (${m}): ${(await r.text()).slice(0, 120)}`;
-    if (![404, 429, 503].includes(r.status)) break; // key/permission problem, no point trying others
+    if (![404, 429, 503].includes(r.status)) break;
   }
   throw new Error(last);
 }

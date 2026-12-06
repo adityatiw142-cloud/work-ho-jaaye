@@ -37,6 +37,9 @@
   "functions": {
     "api/social.js": {
       "maxDuration": 30
+    },
+    "api/fcourt.js": {
+      "maxDuration": 30
     }
   }
 }
