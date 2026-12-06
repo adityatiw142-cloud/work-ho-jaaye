@@ -1,179 +1,173 @@
-/* Friends Court: full section (tab between Room Court and Mess Court) + High Court appeal. Self-contained. */
+/* Friends Court (online): login, add friends, file case, friend replies, AI verdict, saza, High Court appeal. */
 (() => {
-const KEY = 'roomco_friends_cases_v1';
+const SK = 'roomco_fc_session';
 const $ = (s, r = document) => r.querySelector(s);
-const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const clamp = n => Math.max(0, Math.min(100, Math.round(+n || 50)));
-const pick = a => a[Math.floor(Math.random() * a.length)];
 const CATS = [['🔊', 'Noise'], ['💸', 'Paise'], ['🍜', 'Khaana'], ['👕', 'Cheez udhaari'], ['👻', 'Ghosting'], ['🧹', 'Safai'], ['🎮', 'Wifi/Gaming']];
 const MOODS = [['warden', '👮 Strict Warden'], ['senior', '😎 Chill Senior'], ['savage', '🔥 Savage']];
-const WAIT = ['Judge dono ki chat history padh rahe hain…', 'Gawah ko chai pilayi ja rahi hai…', 'Seen-zone ka forensic chal raha hai…', 'Hathoda polish ho raha hai…'];
-const APWAIT = ['High Court ki file Justice Chai-wala tak pahunchi…', 'Peshkar chai laane gaya hai…', 'Appeal ka vazan nap rahe hain…'];
-let cases = (() => { try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch { return []; } })();
-let st = { cat: 'Noise', mood: 'savage', cur: null, appealer: 0 };
-const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(cases.slice(0, 30))); } catch {} };
+let sess = null, data = { friends: [], cases: [] }, ui = { cat: 'Noise', mood: 'savage', sel: '' }, sec;
+try { sess = JSON.parse(localStorage.getItem(SK)); } catch {}
 
-/* ---------- offline fallback (always tells you WHY) ---------- */
-function offlineTrial(p) {
-  const A = 30 + Math.floor(Math.random() * 41);
-  return { blameA: A, headline: `${p.category} ka mamla: dono ne kaand kiya`,
-    ruling: `Court ne dono sides suni. ${A >= 50 ? p.a : p.b} thoda zyada galat hai, par ${A >= 50 ? p.b : p.a} bhi saint nahi hai.`,
-    sentences: [`${A >= 50 ? p.a : p.b} ek chai sponsor karega.`, 'Dono 24 ghante tak ek dusre ko "bhai" bolenge.', 'Agli baar GC mein pehle poochna, phir court aana.'],
-    meme: pick(['"Dosti ka court, chai ka sulah." ☕', '"Bhai tu mera bhai hai, bas ye ek case hai." 💀']) };
-}
-function offlineAppeal(p) {
-  const prior = p.prior, r = Math.random(), toApp = p.appellantIdx === 0 ? -1 : 1;
-  let outcome, A = prior.blameA, line;
-  if (r < .3) { outcome = 'upheld'; line = 'Lower court ka faisla barkaraar. Appeal mein dum nahi tha.'; }
-  else if (r < .6) { outcome = 'reduced'; A += toApp * 15; line = 'Saza thodi kam. Appeal mein thoda point tha.'; }
-  else if (r < .8) { outcome = 'overturned'; A = 100 - A; line = 'Faisla palat diya gaya! Lower court ki class lagegi.'; }
-  else { outcome = 'frivolous'; A -= toApp * 10; line = 'Faltu appeal! Time waste karne ka jurmana laga.'; }
-  return { outcome, blameA: clamp(A), ruling: `${line} High Court ka faisla antim hai.`,
-    sentences: outcome === 'frivolous' ? [`${p.appellant} 3 logon ko chai pilayega.`] : ['Saza wahi, bas ab shikayat band.'],
-    meme: '"Supreme Chai Bench has left the chat." ⚖️' };
-}
-
-async function ask(p, fallback) {
-  try {
-    const r = await fetch('/api/friends-judge', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(p) });
-    if (!r.ok) throw new Error('HTTP ' + r.status + ' from /api/friends-judge');
-    const j = await r.json();
-    if (!j.ok) throw new Error(j.reason || 'unknown');
-    return { data: j.data, ai: true };
-  } catch (e) { return { data: fallback(p), ai: false, why: e.message }; }
-}
-
-/* ---------- UI ---------- */
 const CSS = `
-#view-friends .fc-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:start}
+#view-friends .fc-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:24px;align-items:start}
 @media(max-width:860px){#view-friends .fc-grid{grid-template-columns:1fr}}
-#view-friends .fc-box{display:flex;flex-direction:column;gap:16px}
+#view-friends .fc-box{display:flex;flex-direction:column;gap:14px}
+#view-friends .fc-top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:18px;font-weight:800}
+#view-friends .fc-row{display:flex;gap:8px}#view-friends .fc-row .input{flex:1;min-width:0}
 #view-friends .fc-bar{display:flex;height:18px;border-radius:99px;overflow:hidden;border:2px solid var(--ink,#1a1433)}
-#view-friends .fc-bar i{display:block;transition:width .9s cubic-bezier(.2,.9,.3,1.2)}
+#view-friends .fc-bar i{display:block}
 #view-friends .fc-a{background:var(--lime,#c8f23a)}#view-friends .fc-b{background:var(--pink,#ff3d8b)}
 #view-friends .fc-lab{display:flex;justify-content:space-between;font-weight:800;margin-top:6px}
-#view-friends .fc-stamp{display:inline-block;font:800 22px 'Bricolage Grotesque',sans-serif;border:3px solid var(--pink,#ff3d8b);color:var(--pink,#ff3d8b);padding:2px 12px;border-radius:8px;transform:rotate(-4deg)}
+#view-friends .fc-stamp{align-self:flex-start;font:800 20px 'Bricolage Grotesque',sans-serif;border:3px solid var(--pink,#ff3d8b);color:var(--pink,#ff3d8b);padding:2px 12px;border-radius:8px;transform:rotate(-3deg)}
 #view-friends .fc-stamp.hc{border-color:var(--ink,#1a1433);color:var(--ink,#1a1433);background:var(--sun,#ffd23f)}
 #view-friends .fc-why{font-size:13px;font-weight:700;color:var(--muted,#6b6785)}
+#view-friends .fc-err{font-weight:800;color:#c0262d}
+#view-friends .fc-side{padding:10px 12px;border-left:4px solid var(--ink,#1a1433);background:rgba(120,120,160,.12);border-radius:8px;font-weight:600}
 #view-friends .fc-hc{border:3px dashed var(--ink,#1a1433);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:10px;background:rgba(255,210,63,.18)}
-#view-friends .fc-think{text-align:center;padding:36px 12px;display:none}
-#view-friends .fc-think .bigemo{font-size:56px;display:inline-block;animation:fcbang .5s infinite alternate}
-@keyframes fcbang{to{transform:rotate(-25deg) translateY(6px)}}
 #view-friends .fc-shake{animation:fcshake .5s}
 @keyframes fcshake{25%{transform:translateX(-6px) rotate(-1deg)}75%{transform:translateX(6px) rotate(1deg)}}
-#view-friends .fc-hist{display:flex;flex-direction:column;gap:8px}
-#view-friends .fc-hist button{text-align:left;cursor:pointer;font:inherit;font-weight:700;padding:10px 12px;border:2px solid var(--ink,#1a1433);border-radius:12px;background:#fff}
-@media(prefers-reduced-motion:reduce){#view-friends *{animation:none!important;transition:none!important}}`;
+@media(prefers-reduced-motion:reduce){#view-friends *{animation:none!important}}`;
+
+async function api(action, extra = {}) {
+  const r = await fetch('/api/fcourt', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action, ...(sess || {}), ...extra }) });
+  let j; try { j = await r.json(); } catch { throw new Error('Server error (HTTP ' + r.status + '). Vercel logs dekho.'); }
+  if (j.auth) { sess = null; localStorage.removeItem(SK); shell(); }
+  if (j.error) throw new Error(j.error);
+  return j;
+}
+const setMsg = (t, ok) => { const m = $('#fcMsg'); if (m) { m.className = ok ? 'fc-why' : 'fc-err'; m.textContent = t || ''; } };
+const bar = (A, a, b) => `<div class="fc-bar" role="img" aria-label="@${esc(a)} ${A}%, @${esc(b)} ${100 - A}%"><i class="fc-a" style="width:${A}%"></i><i class="fc-b" style="width:${100 - A}%"></i></div><div class="fc-lab"><span>@${esc(a)} ${A}%</span><span>@${esc(b)} ${100 - A}%</span></div>`;
+const list = s => `<ol class="sentences">${(s || []).map(x => `<li>${esc(x)}</li>`).join('')}</ol>`;
+
+function shell() {
+  if (!sess) {
+    sec.querySelector('#fcApp').innerHTML = `<div class="card panel fc-box" style="max-width:460px"><h2 class="section-title">Court mein entry 🎟️</h2>
+<p class="fc-why">Username + 4 digit PIN. Dost ko bhi yahan account banana padega taaki tum uspe case kar sako.</p>
+<div class="field"><label class="label" for="fcU">Username</label><input class="input" id="fcU" maxlength="16" placeholder="e.g. aditya" autocomplete="username"></div>
+<div class="field"><label class="label" for="fcP">PIN (4 digit)</label><input class="input" id="fcP" type="password" inputmode="numeric" maxlength="4" placeholder="••••" autocomplete="current-password"></div>
+<div class="fc-row"><button class="btn" data-act="login">🚪 Login</button><button class="btn lime" data-act="signup">✨ Naya account</button></div><div id="fcMsg" class="fc-err"></div></div>`;
+    return;
+  }
+  sec.querySelector('#fcApp').innerHTML = `<div class="fc-top"><span>@${esc(sess.name)}</span><span><button class="btn white sm" data-act="refresh">🔄 Refresh</button> <button class="btn white sm" data-act="logout">Sign out</button></span></div>
+<div class="fc-grid"><div class="fc-box">
+<div class="card panel fc-box"><h2 class="section-title">Dost add karo 👥</h2><div class="fc-row"><input class="input" id="fcAdd" maxlength="16" placeholder="friend ka username"><button class="btn sky sm" data-act="addf">＋ Add</button></div><div class="chips" id="fcFr"></div></div>
+<div class="card panel fc-box"><h2 class="section-title">Dost pe case karo ⚖️</h2>
+<div class="field"><span class="label">1 · Kispe case?</span><div class="chips" id="fcSel"></div></div>
+<div class="field"><span class="label">2 · Jurm</span><div class="chips" id="fcCats">${CATS.map(([e, n]) => `<button type="button" class="chip" data-act="cat" data-v="${n}" aria-pressed="${n === ui.cat}">${e} ${n}</button>`).join('')}</div></div>
+<div class="field"><label class="label" for="fcSide">3 · Teri side</label><textarea class="textarea" id="fcSide" placeholder="Kya kiya usne?"></textarea></div>
+<div class="field"><span class="label">Judge ka mood</span><div class="seg" id="fcMoods">${MOODS.map(([k, n]) => `<button type="button" data-act="mood" data-v="${k}" aria-pressed="${k === ui.mood}">${n}</button>`).join('')}</div></div>
+<button class="btn" data-act="file">🔨 Case file karo</button><div id="fcMsg" class="fc-err"></div></div></div>
+<div class="fc-box" id="fcCases"></div></div>`;
+  paint();
+}
+
+function paint() {
+  if (!sess) return;
+  const fr = $('#fcFr'), sel = $('#fcSel'), cs = $('#fcCases');
+  if (fr) fr.innerHTML = data.friends.length ? data.friends.map(f => `<span class="chip">@${esc(f)}</span>`).join('') : '<span class="fc-why">Abhi koi dost nahi. Upar username daalke add karo.</span>';
+  if (sel) sel.innerHTML = data.friends.length ? data.friends.map(f => `<button type="button" class="chip pk" data-act="pick" data-v="${esc(f)}" aria-pressed="${f === ui.sel}">@${esc(f)}</button>`).join('') : '<span class="fc-why">Pehle dost add karo.</span>';
+  if (cs) {
+    const ae = document.activeElement;
+    if (ae && ae.tagName === 'TEXTAREA' && cs.contains(ae)) return; // don't wipe what is being typed
+    cs.innerHTML = data.cases.length ? data.cases.map(caseHTML).join('') : '<div class="card panel"><p class="fc-why">Koi case nahi. Sab dost abhi shaant hain 🕊️ Ek case file karke dekho.</p></div>';
+  }
+}
+
+function caseHTML(c) {
+  const me = sess.name, v = c.verdict, ap = c.appeal;
+  let h = `<div class="card panel fc-box" id="case-${c.id}"><div class="v-head">@${esc(c.a)} vs @${esc(c.b)} · ${esc(c.cat)}</div>
+<div class="fc-side"><b>@${esc(c.a)}:</b> ${esc(c.sideA)}</div>${c.sideB ? `<div class="fc-side"><b>@${esc(c.b)}:</b> ${esc(c.sideB)}</div>` : ''}`;
+  if (c.status === 'waiting') {
+    h += me === c.b
+      ? `<textarea class="textarea" id="rp-${c.id}" placeholder="@${esc(c.a)} ne tumpe case kiya hai. Apni side batao…"></textarea><button class="btn sun sm" data-act="reply" data-id="${c.id}">🗣️ Jawab do, judge ko bulao</button>`
+      : `<p class="fc-why">@${esc(c.b)} ke jawab ka intezaar hai…</p><button class="btn white sm" data-act="force" data-id="${c.id}">⚡ Bina jawab ke faisla (ex-parte)</button>`;
+  } else if (v) {
+    h += `<span class="fc-stamp">LOWER COURT</span><div class="v-head">${esc(v.headline)}</div>${bar(clamp(v.blameA), c.a, c.b)}<p class="quote">${esc(v.ruling)}</p>
+<div><div class="label">Saza</div>${list(v.sentences)}</div><div class="meme-line">${esc(v.meme)}</div>${c.ai ? '' : `<div class="fc-why">AI judge unavailable, standard ruling di gayi. Reason: ${esc(c.why)}</div>`}`;
+    if (ap) {
+      const r = ap.result;
+      h += `<span class="fc-stamp hc">HIGH COURT: ${esc(String(r.outcome).toUpperCase())}</span><div class="label">@${esc(ap.by)} ki appeal: "${esc(ap.reason)}"</div>${bar(clamp(r.blameA), c.a, c.b)}
+<p class="quote">${esc(r.ruling)}</p>${list(r.sentences)}<div class="meme-line">${esc(r.meme)}</div>${ap.ai ? '' : `<div class="fc-why">High Court AI unavailable. Reason: ${esc(ap.why)}</div>`}<div class="fc-why">Final order. Ab aur appeal nahi. 🔒</div>`;
+    } else {
+      h += `<div class="fc-hc"><b>⚖️ High Court mein appeal</b><textarea class="textarea" id="ap-${c.id}" placeholder="Faisla galat kyun hai? (weak appeal = jurmana 😈)"></textarea><button class="btn sun sm" data-act="appeal" data-id="${c.id}">⚖️ Appeal file karo</button><small class="fc-why">Sirf ek appeal. High Court ka faisla antim.</small></div>`;
+    }
+    h += `<div class="v-actions"><button class="btn sun sm" data-act="copy" data-id="${c.id}">📋 Group pe bhejo</button><a class="btn lime sm" href="#wheel">🎡 Saza wheel</a></div>`;
+  }
+  return h + '</div>';
+}
+
+async function refresh(quiet) {
+  try { Object.assign(data, await api('state')); paint(); if (!quiet) setMsg(''); } catch (e) { if (!quiet) setMsg(e.message); }
+}
+async function run(btn, label, fn, shakeId) {
+  const old = btn.textContent; btn.disabled = true; btn.textContent = label;
+  try { Object.assign(data, await fn()); paint(); setMsg(''); if (shakeId) { const el = $('#case-' + shakeId); if (el) el.classList.add('fc-shake'); } }
+  catch (e) { setMsg(e.message); }
+  finally { btn.disabled = false; btn.textContent = old; }
+}
+
+async function onClick(e) {
+  const b = e.target.closest('[data-act]'); if (!b) return;
+  const act = b.dataset.act, id = b.dataset.id, v = b.dataset.v;
+  if (act === 'login' || act === 'signup') {
+    const name = $('#fcU').value, pin = $('#fcP').value;
+    b.disabled = true;
+    try { const j = await api(act, { name, pin }); sess = { name: j.name, token: j.token }; localStorage.setItem(SK, JSON.stringify(sess)); shell(); refresh(true); }
+    catch (er) { setMsg(er.message); } finally { b.disabled = false; }
+  } else if (act === 'logout') { sess = null; localStorage.removeItem(SK); data = { friends: [], cases: [] }; shell(); }
+  else if (act === 'refresh') refresh();
+  else if (act === 'cat') { ui.cat = v; [...$('#fcCats').children].forEach(x => x.setAttribute('aria-pressed', x === b)); }
+  else if (act === 'mood') { ui.mood = v; [...$('#fcMoods').children].forEach(x => x.setAttribute('aria-pressed', x === b)); }
+  else if (act === 'pick') { ui.sel = v; [...$('#fcSel').children].forEach(x => x.setAttribute('aria-pressed', x === b)); }
+  else if (act === 'addf') { const f = $('#fcAdd').value; run(b, '…', () => api('addfriend', { friend: f })).then(() => { $('#fcAdd').value = ''; }); }
+  else if (act === 'file') {
+    if (!ui.sel) return setMsg('Pehle kisi dost ko chuno.');
+    run(b, '📨 Case file ho raha hai…', () => api('file', { against: ui.sel, cat: ui.cat, mood: ui.mood, side: $('#fcSide').value })).then(() => { if (!$('#fcMsg').textContent) { $('#fcSide').value = ''; setMsg('Case file ho gaya! Dost ko bolo ki Friends Court mein jawab de. ✅', true); } });
+  }
+  else if (act === 'reply') run(b, '⚖️ Judge soch rahe hain…', () => api('reply', { id, side: ($('#rp-' + id) || {}).value }), id);
+  else if (act === 'force') run(b, '⚖️ Judge soch rahe hain…', () => api('force', { id }), id);
+  else if (act === 'appeal') run(b, '⚖️ High Court soch raha hai…', () => api('appeal', { id, reason: ($('#ap-' + id) || {}).value }), id);
+  else if (act === 'copy') {
+    const c = data.cases.find(x => x.id === id), f = c.appeal ? c.appeal.result : c.verdict, A = clamp(f.blameA);
+    const txt = `⚖️ Friends Court\n@${c.a} vs @${c.b} (${c.cat})\n@${c.a} ${A}% | @${c.b} ${100 - A}%\n${f.ruling}\nSaza: ${(f.sentences || []).join(' / ')}${c.appeal ? '\n(High Court ka antim faisla)' : ''}`;
+    (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(() => { b.textContent = '✅ Copy ho gaya'; }, () => prompt('Copy karo:', txt));
+  }
+}
+
+function hideOldButton() {
+  document.querySelectorAll('button,a').forEach(el => {
+    if (sec && sec.contains(el) || el.closest('nav') || !/friends court/i.test(el.textContent)) return;
+    if (getComputedStyle(el).position === 'fixed') el.style.display = 'none';
+  });
+}
+
+function routing() {
+  const sync = () => {
+    const on = location.hash === '#friends';
+    document.querySelectorAll('main > .view').forEach(x => { if (x !== sec) x.style.display = on ? 'none' : ''; });
+    sec.style.display = on ? 'block' : 'none';
+    document.querySelectorAll('nav.tabs .tab').forEach(t => { const me = t.dataset.tab === 'friends'; if (on) t.classList.toggle('active', me); t.setAttribute('aria-current', on && me ? 'page' : 'false'); });
+    if (on) { window.scrollTo(0, 0); if (sess) refresh(true); }
+  };
+  addEventListener('hashchange', sync); sync();
+  setInterval(() => { if (location.hash === '#friends' && sess && !document.hidden) refresh(true); }, 15000);
+}
 
 function build() {
   if ($('#view-friends')) return;
-  const style = document.createElement('style'); style.textContent = CSS; document.head.appendChild(style);
+  const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
   const tabs = $('nav.tabs'), messTab = tabs && $('[data-tab="mess"]', tabs), messView = $('#view-mess');
-  if (tabs) {
-    const t = document.createElement('a'); t.className = 'tab'; t.href = '#friends'; t.dataset.tab = 'friends'; t.textContent = '🤝 Friends Court';
-    messTab ? tabs.insertBefore(t, messTab) : tabs.appendChild(t);
-  }
-  const sec = document.createElement('section'); sec.className = 'view'; sec.id = 'view-friends'; sec.style.display = 'none';
-  sec.innerHTML = `<div class="wrap"><div class="court-head"><div>
-<div class="eyebrow">Court no. 2.5 · Yaar-yaar ke jhagde</div><h1>Friends Court 🤝</h1>
-<p>Doston ka scene? Dono side likho. Faisla na jame to High Court mein appeal karo (sirf ek baar!).</p></div></div>
-<div class="fc-grid"><form class="card panel fc-box" id="fcForm" autocomplete="off">
-<div class="two"><div class="field"><label class="label" for="fcA">Tum</label><input class="input" id="fcA" maxlength="20" value="Aditya"></div>
-<div class="field"><label class="label" for="fcB">Dost</label><input class="input" id="fcB" maxlength="20" placeholder="e.g. Ankush"></div></div>
-<div class="field"><span class="label">Jurm</span><div class="chips" id="fcCats"></div></div>
-<div class="field"><label class="label" for="fcSA">Teri side</label><textarea class="textarea" id="fcSA" placeholder="Kya hua?"></textarea></div>
-<div class="vs">VS</div>
-<div class="field"><label class="label" for="fcSB">Uski side</label><textarea class="textarea" id="fcSB" placeholder="Wo kya bolta hai?"></textarea></div>
-<div class="field"><span class="label">Judge ka mood</span><div class="seg" id="fcMoods"></div></div>
-<button class="btn" type="submit">🔨 Court shuru karo</button><div class="fc-why" id="fcErr"></div></form>
-<div class="fc-box"><div class="card panel" id="fcOut"><p class="fc-why">Verdict yahan aayega. Pehle case file karo 👈</p></div>
-<div class="card panel"><h2 class="section-title">Purane cases 📂</h2><div class="fc-hist" id="fcHist"></div></div></div></div></div>`;
+  if (tabs) { const t = document.createElement('a'); t.className = 'tab'; t.href = '#friends'; t.dataset.tab = 'friends'; t.textContent = '🤝 Friends Court'; messTab ? tabs.insertBefore(t, messTab) : tabs.appendChild(t); }
+  sec = document.createElement('section'); sec.className = 'view'; sec.id = 'view-friends'; sec.style.display = 'none';
+  sec.innerHTML = `<div class="wrap"><div class="court-head"><div><div class="eyebrow">Court no. 2.5 · Yaar-yaar ke jhagde</div><h1>Friends Court 🤝</h1>
+<p>Apne dost pe case karo. Wo apni side bolega, AI judge faisla + saza dega, aur na jame to High Court mein appeal (sirf ek baar!).</p></div></div><div id="fcApp"></div></div>`;
   messView ? messView.parentNode.insertBefore(sec, messView) : $('main').appendChild(sec);
-  $('#fcCats').innerHTML = CATS.map(([e, n]) => `<button type="button" class="chip" data-c="${n}" aria-pressed="${n === st.cat}">${e} ${n}</button>`).join('');
-  $('#fcMoods').innerHTML = MOODS.map(([k, n]) => `<button type="button" data-m="${k}" aria-pressed="${k === st.mood}">${n}</button>`).join('');
-  $('#fcCats').onclick = e => { const b = e.target.closest('[data-c]'); if (!b) return; st.cat = b.dataset.c; [...$('#fcCats').children].forEach(x => x.setAttribute('aria-pressed', x === b)); };
-  $('#fcMoods').onclick = e => { const b = e.target.closest('[data-m]'); if (!b) return; st.mood = b.dataset.m; [...$('#fcMoods').children].forEach(x => x.setAttribute('aria-pressed', x === b)); };
-  $('#fcForm').onsubmit = onTrial;
-  $('#fcHist').onclick = e => { const b = e.target.closest('[data-id]'); if (!b) return; st.cur = cases.find(c => c.id == b.dataset.id); render(); };
-  renderHist();
+  sec.addEventListener('click', onClick);
+  shell(); if (sess) refresh(true);
   routing();
-}
-
-function thinking(msgs) {
-  const out = $('#fcOut'); let i = 0;
-  out.innerHTML = `<div class="fc-think" style="display:block"><div class="bigemo">🔨</div><p id="fcMsg">${msgs[0]}</p></div>`;
-  return setInterval(() => { const m = $('#fcMsg'); if (m) m.textContent = msgs[++i % msgs.length]; }, 1100);
-}
-
-async function onTrial(e) {
-  e.preventDefault();
-  const a = $('#fcA').value.trim() || 'Tum', b = $('#fcB').value.trim(), sa = $('#fcSA').value.trim(), sb = $('#fcSB').value.trim();
-  if (!b || sa.length < 5 || sb.length < 5) { $('#fcErr').textContent = 'Dost ka naam aur dono sides likho (kam se kam 5 akshar).'; return; }
-  $('#fcErr').textContent = '';
-  const p = { stage: 'trial', a, b, sideA: sa, sideB: sb, category: st.cat, mood: st.mood };
-  const t = thinking(WAIT);
-  const [res] = await Promise.all([ask(p, offlineTrial), new Promise(r => setTimeout(r, 2200))]);
-  clearInterval(t);
-  const v = res.data; v.blameA = clamp(v.blameA);
-  st.cur = { id: Date.now(), p, verdict: v, ai: res.ai, why: res.why, appeal: null };
-  cases.unshift(st.cur); persist(); render(true); renderHist();
-}
-
-const bar = (A, a, b) => `<div class="fc-bar" role="img" aria-label="${esc(a)} ${A}%, ${esc(b)} ${100 - A}%"><i class="fc-a" style="width:${A}%"></i><i class="fc-b" style="width:${100 - A}%"></i></div><div class="fc-lab"><span>${esc(a)} ${A}%</span><span>${esc(b)} ${100 - A}%</span></div>`;
-const list = s => `<ol class="sentences">${(s || []).map(x => `<li>${esc(x)}</li>`).join('')}</ol>`;
-
-function render(shake) {
-  const c = st.cur; if (!c) return;
-  const { a, b } = c.p, v = c.verdict, ap = c.appeal;
-  const warn = c.ai ? '' : `<div class="fc-why">AI judge unavailable, offline ruling di gayi. Reason: ${esc(c.why || 'unknown')}</div>`;
-  let h = `<div class="fc-box${shake ? ' fc-shake' : ''}"><span class="fc-stamp">LOWER COURT</span><div class="v-head">${esc(v.headline)}</div>${bar(v.blameA, a, b)}
-<p class="quote">${esc(v.ruling)}</p><div><div class="label">Saza</div>${list(v.sentences)}</div><div class="meme-line">${esc(v.meme || '')}</div>${warn}`;
-  if (ap) {
-    h += `<span class="fc-stamp hc">HIGH COURT: ${esc(String(ap.result.outcome).toUpperCase())}</span><div class="label">Appeal by ${esc(ap.by)}: "${esc(ap.reason)}"</div>
-${bar(clamp(ap.result.blameA), a, b)}<p class="quote">${esc(ap.result.ruling)}</p>${list(ap.result.sentences)}<div class="meme-line">${esc(ap.result.meme || '')}</div>
-${ap.ai ? '' : `<div class="fc-why">High Court offline. Reason: ${esc(ap.why || 'unknown')}</div>`}<div class="fc-why">Final order. Aur appeal nahi ho sakti. 🔒</div>`;
-  } else {
-    h += `<div class="fc-hc"><b>⚖️ High Court mein appeal</b><div class="seg" id="fcWho"><button type="button" data-w="0" aria-pressed="${st.appealer === 0}">${esc(a)} appeal kare</button><button type="button" data-w="1" aria-pressed="${st.appealer === 1}">${esc(b)} appeal kare</button></div>
-<textarea class="textarea" id="fcReason" placeholder="Kyun lagta hai faisla galat hai? (weak appeal = jurmana 😈)"></textarea><button class="btn sun sm" id="fcAppeal" type="button">⚖️ Appeal file karo</button><small class="fc-why">Sirf ek appeal. High Court ka faisla antim.</small></div>`;
-  }
-  h += `<div class="v-actions"><button class="btn sun sm" id="fcCopy" type="button">📋 Group pe bhejo</button><a class="btn lime sm" href="#wheel">🎡 Saza wheel</a></div></div>`;
-  $('#fcOut').innerHTML = h;
-  const who = $('#fcWho'); if (who) who.onclick = e => { const x = e.target.closest('[data-w]'); if (!x) return; st.appealer = +x.dataset.w; [...who.children].forEach(y => y.setAttribute('aria-pressed', y === x)); };
-  const ab = $('#fcAppeal'); if (ab) ab.onclick = onAppeal;
-  $('#fcCopy').onclick = () => {
-    const f = ap ? ap.result : v, A = clamp(f.blameA);
-    const txt = `⚖️ Friends Court\n${a} vs ${b} (${c.p.category})\n${a} ${A}% | ${b} ${100 - A}%\n${f.ruling}\nSaza: ${(f.sentences || []).join(' / ')}${ap ? '\n(High Court ka antim faisla)' : ''}`;
-    (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(() => ($('#fcCopy').textContent = '✅ Copy ho gaya'), () => prompt('Copy karo:', txt));
-  };
-}
-
-async function onAppeal() {
-  const c = st.cur, reason = $('#fcReason').value.trim();
-  if (reason.length < 5) { $('#fcReason').focus(); $('#fcReason').placeholder = 'Kuch to likho, my lord ko batana padega!'; return; }
-  const idx = st.appealer, by = idx ? c.p.b : c.p.a;
-  const p = { ...c.p, stage: 'appeal', prior: c.verdict, appellant: by, appellantIdx: idx, reason };
-  const t = thinking(APWAIT);
-  const [res] = await Promise.all([ask(p, offlineAppeal), new Promise(r => setTimeout(r, 2600))]);
-  clearInterval(t);
-  c.appeal = { by, reason, result: res.data, ai: res.ai, why: res.why };
-  persist(); render(true); renderHist();
-}
-
-function renderHist() {
-  $('#fcHist').innerHTML = cases.length ? cases.slice(0, 8).map(c => `<button type="button" data-id="${c.id}">${esc(c.p.a)} vs ${esc(c.p.b)} · ${esc(c.p.category)} ${c.appeal ? '· ⚖️ appealed' : ''}</button>`).join('') : '<p class="fc-why">Abhi koi case nahi. Sab dost abhi tak shaant hain 🕊️</p>';
-}
-
-/* Fallback router: shows/hides #view-friends even if 04-routing.js does not know this tab */
-function routing() {
-  const sec = $('#view-friends');
-  const sync = () => {
-    const on = location.hash === '#friends';
-    document.querySelectorAll('main > .view').forEach(v => { if (v !== sec) v.style.display = on ? 'none' : ''; });
-    sec.style.display = on ? 'block' : 'none';
-    document.querySelectorAll('nav.tabs .tab').forEach(t => { const me = t.dataset.tab === 'friends'; if (on) t.classList.toggle('active', me); t.setAttribute('aria-current', on && me ? 'page' : 'false'); });
-    if (on) window.scrollTo(0, 0);
-  };
-  addEventListener('hashchange', sync); sync();
+  [0, 400, 1200, 3000].forEach(t => setTimeout(hideOldButton, t));
+  new MutationObserver(() => hideOldButton()).observe(document.body, { childList: true });
 }
 build();
 })();
