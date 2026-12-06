@@ -2,7 +2,7 @@ const crypto = require('crypto');
 const RU = process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL;
 const RT = process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN;
 const SECRET = process.env.AUTH_SECRET || crypto.createHash('sha256').update(String(RT)).digest('hex');
-const MODEL = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
+const PREF = process.env.GEMINI_MODEL || '';
 const h = s => crypto.createHmac('sha256', SECRET).update(s).digest('hex');
 const clean = s => { s = String(s || '').trim().toLowerCase(); return /^[a-z0-9_]{3,16}$/.test(s) ? s : ''; };
 const clamp = n => Math.max(0, Math.min(100, Math.round(+n || 50)));
@@ -17,21 +17,54 @@ async function R(...c) {
 const getJ = async k => { const v = await R('GET', k); return v ? JSON.parse(v) : null; };
 const setJ = (k, o) => R('SET', k, JSON.stringify(o));
 
+let GOOD = null;
+const GURL = 'https://generativelanguage.googleapis.com/v1beta/';
+async function tmo(url, opt, ms) {
+  const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), ms);
+  try { return await fetch(url, { ...opt, signal: ctl.signal }); } finally { clearTimeout(t); }
+}
+async function candidates(key) {
+  const out = [];
+  if (GOOD) out.push(GOOD);
+  if (PREF) out.push(PREF.replace(/^models\//, ''));
+  try {
+    const r = await tmo(GURL + 'models?pageSize=200', { headers: { 'x-goog-api-key': key } }, 2500);
+    if (r.ok) {
+      const j = await r.json();
+      const score = x => (/preview|exp/.test(x) ? 2 : 0) + (/lite/.test(x) ? 1 : 0);
+      const ms = (j.models || [])
+        .filter(m => /flash/.test(m.name) && !/image|tts|live|audio|embed|robot|computer|thinking/.test(m.name) && (m.supportedGenerationMethods || []).includes('generateContent'))
+        .map(m => m.name.replace('models/', ''))
+        .sort((x, y) => (score(x) - score(y)) || (y > x ? 1 : -1));
+      out.push(...ms);
+    }
+  } catch (e) {}
+  out.push('gemini-flash-latest');
+  return [...new Set(out)].slice(0, 4);
+}
 async function gem(prompt) {
   const key = process.env.GEMINI_API_KEY;
   if (!key) throw new Error('GEMINI_API_KEY missing on Vercel');
-  const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 8000);
-  try {
-    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`, {
-      method: 'POST', signal: ctl.signal,
-      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
-      body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { responseMimeType: 'application/json', temperature: 1 } })
-    });
-    if (!r.ok) throw new Error(`Gemini ${r.status} (model ${MODEL}): ${(await r.text()).slice(0, 150)}`);
-    const j = await r.json();
-    return JSON.parse((j?.candidates?.[0]?.content?.parts?.[0]?.text || '').replace(/```json|```/g, '').trim());
-  } catch (e) { throw new Error(e.name === 'AbortError' ? 'Gemini timeout (8s)' : e.message); }
-  finally { clearTimeout(t); }
+  let last = 'no Gemini model worked';
+  for (const m of await candidates(key)) {
+    let r;
+    try {
+      r = await tmo(`${GURL}models/${m}:generateContent`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+        body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { responseMimeType: 'application/json', temperature: 1 } })
+      }, 6500);
+    } catch (e) { last = `${m}: ${e.name === 'AbortError' ? 'timeout' : e.message}`; continue; }
+    if (r.ok) {
+      const j = await r.json();
+      const txt = (j?.candidates?.[0]?.content?.parts?.[0]?.text || '').replace(/```json|```/g, '').trim();
+      try { const o = JSON.parse(txt); GOOD = m; return o; }
+      catch (e) { last = `${m}: JSON parse failed`; continue; }
+    }
+    last = `Gemini ${r.status} (${m}): ${(await r.text()).slice(0, 120)}`;
+    if (![404, 429, 503].includes(r.status)) break; // key/permission problem, no point trying others
+  }
+  throw new Error(last);
 }
 
 const trialP = c => `You are the judge of a funny Indian hostel friends court. Language: Hinglish. Mood: ${c.mood}.
