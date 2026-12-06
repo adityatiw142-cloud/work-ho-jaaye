@@ -112,3 +112,7 @@ Create an online account, add friends by username and file a case against any fr
 | `AUTH_SECRET` | No       | Signs login tokens. If unset, a key is derived from the Redis token |
 
 Privacy: usernames, friend links and case text are stored in your Upstash database. Accounts expire after 180 days without a login and cases after 90 days.
+
+### Security note
+
+Friends Court runs only on `/api/social`. The legacy `/api/fcourt` endpoint is retired (410) and covered by tests. See `docs/API.md`.

@@ -73,3 +73,8 @@ Accounts, friends and friend-vs-friend cases. One endpoint, selected by `action`
 | `case_withdraw`                    | `{ id }` cancels a case that is still waiting                                                          |
 
 Passcodes are hashed with scrypt. Tokens are HMAC-signed and expire after 30 days. Text is stored as plain text with markup removed. Accounts expire after 180 days without a login, cases after 90 days.
+
+## /api/fcourt (retired)
+
+Returns `410 Gone`. Friends Court now uses `/api/social`
+(hashed passcodes, expiring tokens, rate limiting, input guards).
