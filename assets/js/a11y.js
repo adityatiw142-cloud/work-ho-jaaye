@@ -28,8 +28,11 @@
     if (nav && !nav.getAttribute('aria-label')) nav.setAttribute('aria-label', 'Primary');
     d.querySelectorAll('button, a, [role="button"]').forEach(function (el) {
       var text = (el.textContent || '').replace(/[^\p{L}\p{N}]/gu, '').trim();
-      if (!text && !el.getAttribute('aria-label'))
-        el.setAttribute('aria-label', el.title || el.id || 'action');
+      if (!text && !el.getAttribute('aria-label')) {
+        const lbl =
+          (el.textContent || '').trim() || el.title || (el.id || '').replace(/[-_]+/g, ' ').trim();
+        if (lbl) el.setAttribute('aria-label', lbl);
+      }
     });
     d.querySelectorAll('[onclick]:not(button):not(a):not(input)').forEach(function (el) {
       if (!el.getAttribute('role')) el.setAttribute('role', 'button');
