@@ -1,7 +1,7 @@
 # RoomCo 🏛️ — Hostel ka apna Supreme Court
 
-[![CI](https://github.com/Aditiw14/RoomCourt/actions/workflows/ci.yml/badge.svg)](https://github.com/Aditiw14/RoomCourt/actions/workflows/ci.yml)
-[![CodeQL](https://github.com/Aditiw14/RoomCourt/actions/workflows/codeql.yml/badge.svg)](https://github.com/Aditiw14/RoomCourt/actions/workflows/codeql.yml)
+[![CI](https://github.com/Aditiw14/Roomcourt2.0/actions/workflows/ci.yml/badge.svg)](https://github.com/Aditiw14/Roomcourt2.0/actions/workflows/ci.yml)
+[![CodeQL](https://github.com/Aditiw14/Roomcourt2.0/actions/workflows/codeql.yml/badge.svg)](https://github.com/Aditiw14/Roomcourt2.0/actions/workflows/codeql.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
 RoomCo is an AI-powered hostel court. Upload a mess thali photo or file a roommate dispute and get a funny, fair verdict in about 30 seconds, powered by Google Gemini.
@@ -34,13 +34,17 @@ assets/js/a11y.js       runtime accessibility enhancements
 api/judge.js            Gemini proxy (POST verdicts, GET availability)
 api/_guard.cjs          rate limiting, payload cap and input sanitizing
 api/rooms.js            shared leaderboard (Upstash Redis, optional)
+api/social.js           Friends Court accounts, friends and cases
+api/_auth.cjs           passcode hashing and signed expiring tokens
+api/_redis.cjs          shared Upstash Redis client
+api/_verdict.cjs        shared verdict prompt and parsing
 tests/                  unit, API, accessibility and header tests
 docs/ARCHITECTURE.md    request flow and design decisions
 ```
 
 ## Getting started
 
-    git clone https://github.com/Aditiw14/RoomCourt.git
+    git clone https://github.com/Aditiw14/Roomcourt2.0.git
     cd RoomCourt
     npm ci
     npm run check
@@ -68,7 +72,7 @@ Set `GEMINI_API_KEY` in your environment (or in Vercel under Settings, Environme
 - API key lives only in server-side environment variables.
 - Input sanitizing, payload size limits and per-IP rate limiting on the judge endpoint.
 - Security headers via `vercel.json`: Content-Security-Policy where compatible, HSTS, nosniff, frame denial, referrer and permissions policies.
-- The PIN gate is a fun lock, not authentication. See [SECURITY.md](SECURITY.md).
+- Friends Court accounts use `/api/social` (hashed passcodes, expiring signed tokens, rate limits, input guards). The local PIN gate is only a convenience lock. See [SECURITY.md](SECURITY.md).
 
 ## Known limitations
 
