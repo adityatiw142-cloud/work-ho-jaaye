@@ -19,8 +19,14 @@ const MAX_DOC_BYTES = 16000;
 const MAX_REQUEST_BYTES = 40000;
 
 function config() {
-  const url = process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL;
-  const token = process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN;
+  const env = process.env;
+  const pick = (names) => {
+    for (const name of names) if (env[name]) return env[name];
+    const prefixed = Object.keys(env).find((k) => env[k] && names.some((n) => k.endsWith('_' + n)));
+    return prefixed ? env[prefixed] : '';
+  };
+  const url = pick(['UPSTASH_REDIS_REST_URL', 'KV_REST_API_URL']);
+  const token = pick(['UPSTASH_REDIS_REST_TOKEN', 'KV_REST_API_TOKEN']);
   return url && token ? { url: url.replace(/\/$/, ''), token } : null;
 }
 
