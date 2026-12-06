@@ -2,6 +2,13 @@
 
 All notable changes to this project are documented here.
 
+## [1.3.0] - 2026-12-02
+
+### Added
+
+- Friends Court: online accounts, friend list and friend-vs-friend cases with an AI verdict (`api/social.js`)
+- Floating Friends Court dialog (`assets/js/*-friends-court.js`) with keyboard and screen-reader support
+
 ## [1.2.0] - 2026-12-02
 
 ### Added

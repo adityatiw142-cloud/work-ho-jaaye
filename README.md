@@ -15,6 +15,7 @@ Hostel life runs on small disputes: bad mess food, shared expenses, roommate rul
 - **Mess Court**: rate the food, get a roast and an auto-written complaint letter for the warden.
 - **Room Court**: both roommates argue, the judge assigns blame percentages, punishments and an expense split.
 - **Saza Wheel**: punishment tracker with 48-hour deadlines.
+- **Friends Court**: add friends online and file a case against any of them. They answer, the AI judge rules.
 - **Rankings, XP, streaks and achievements**: gamified progress stored in the browser.
 - **Offline fallback verdicts** when the Gemini key is missing or rate-limited.
 - **Accessible by design**: skip link, landmarks, ARIA labels, keyboard support, visible focus and reduced-motion support.
@@ -101,3 +102,13 @@ Rooms can compete across devices through a small Upstash Redis database. Create 
 | `UPSTASH_REDIS_REST_TOKEN` | REST token (keep it secret)   |
 
 Vercel's own Upstash integration sets `KV_REST_API_URL` and `KV_REST_API_TOKEN`, which work too. Without these variables the app keeps progress in the browser only. Room data expires after 30 days without an update.
+
+## Friends Court (online)
+
+Create an online account, add friends by username and file a case against any friend. The friend answers with their side, then the AI judge rules with a blame split and a light punishment. It uses the same Upstash Redis database as the shared leaderboard, so no extra services are needed.
+
+| Variable      | Required | Purpose                                                             |
+| ------------- | -------- | ------------------------------------------------------------------- |
+| `AUTH_SECRET` | No       | Signs login tokens. If unset, a key is derived from the Redis token |
+
+Privacy: usernames, friend links and case text are stored in your Upstash database. Accounts expire after 180 days without a login and cases after 90 days.

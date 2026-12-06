@@ -33,5 +33,10 @@
         }
       ]
     }
-  ]
+  ],
+  "functions": {
+    "api/social.js": {
+      "maxDuration": 30
+    }
+  }
 }

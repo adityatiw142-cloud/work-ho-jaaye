@@ -19,3 +19,7 @@ flowchart LR
 - **Defence in depth.** `_guard.cjs` caps payload size, rate-limits per IP and sanitizes text before anything reaches the model.
 - **Graceful degradation.** If the AI is unavailable, the front end falls back to offline verdicts so the app always works.
 - **Local progress.** XP, streaks and rankings live in `localStorage` per browser. A shared leaderboard needs a database, which is a documented next step.
+
+## Online features
+
+`api/social.js` is a single serverless router for accounts, friends and cases (helpers: `_auth.cjs`, `_redis.cjs`, `_verdict.cjs`). The browser side is one self-contained script that builds a dialog with DOM calls only. Filing a case stores it in Redis, the defendant's answer triggers the verdict (Gemini with an offline fallback), and the dialog polls every 20 seconds while open and every 5 minutes for a badge count.

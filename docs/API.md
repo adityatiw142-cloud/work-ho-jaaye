@@ -51,3 +51,25 @@ Stores or updates one room document. The body is a JSON object that must contain
 
 Documents are sanitized like judge requests, stored in Upstash Redis and expire after 30 days without an update.
 Other HTTP methods return 405.
+
+## `POST /api/social`
+
+Accounts, friends and friend-vs-friend cases. One endpoint, selected by `action` in the JSON body. Everything except `status`, `register` and `login` needs an `Authorization: Bearer <token>` header.
+
+| Action                             | What it does                                                                                           |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `status`                           | Returns `{ configured }`. Without Redis credentials it is false and every action reports that          |
+| `register`                         | `{ username, passcode }` creates an account and returns `{ token, user }`                              |
+| `login`                            | `{ username, passcode }` returns `{ token, user }`. Ten wrong attempts lock the account for 15 minutes |
+| `sync`                             | Returns the signed-in user, friends, incoming and outgoing requests and the latest 50 cases            |
+| `badge`                            | Cheap counts of friend requests and cases waiting for your defence                                     |
+| `friend_request`                   | `{ to }` sends a request. If they already asked you, you become friends straight away                  |
+| `friend_accept` / `friend_decline` | `{ from }` answers a request                                                                           |
+| `friend_cancel`                    | `{ to }` withdraws a request you sent                                                                  |
+| `friend_remove`                    | `{ user }` ends a friendship                                                                           |
+| `case_file`                        | `{ against, category, title, statement }` files a case. Only friends can be named. Max 5 waiting cases |
+| `case_respond`                     | `{ id, defense }` lets the defendant answer. The judge rules immediately                               |
+| `case_default`                     | `{ id }` lets the claimant ask for a ruling without a defence after 48 hours                           |
+| `case_withdraw`                    | `{ id }` cancels a case that is still waiting                                                          |
+
+Passcodes are hashed with scrypt. Tokens are HMAC-signed and expire after 30 days. Text is stored as plain text with markup removed. Accounts expire after 180 days without a login, cases after 90 days.
