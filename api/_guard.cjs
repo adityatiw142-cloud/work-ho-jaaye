@@ -46,7 +46,6 @@ const PURE_BASE64 = /^[A-Za-z0-9+/=\r\n]+$/;
 const MIN_RAW_IMAGE_LENGTH = 20000;
 
 function cleanText(text, max) {
-   
   return text
     .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '')
     .replace(/[<>]/g, '')
