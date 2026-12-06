@@ -9,6 +9,7 @@
  */
 const crypto = require('node:crypto');
 const { rateLimit, clientIp, sanitizeDeep } = require('./_guard.cjs');
+const { config, redis } = require('./_redis.cjs');
 
 const INDEX_KEY = 'rc:rooms';
 const KEY_PREFIX = 'rc:room:';
@@ -17,32 +18,6 @@ const MAX_ROOMS = 1000;
 const MAX_LIST = 300;
 const MAX_DOC_BYTES = 16000;
 const MAX_REQUEST_BYTES = 40000;
-
-function config() {
-  const env = process.env;
-  const pick = (names) => {
-    for (const name of names) if (env[name]) return env[name];
-    const prefixed = Object.keys(env).find((k) => env[k] && names.some((n) => k.endsWith('_' + n)));
-    return prefixed ? env[prefixed] : '';
-  };
-  const url = pick(['UPSTASH_REDIS_REST_URL', 'KV_REST_API_URL']);
-  const token = pick(['UPSTASH_REDIS_REST_TOKEN', 'KV_REST_API_TOKEN']);
-  return url && token ? { url: url.replace(/\/$/, ''), token } : null;
-}
-
-async function redis(cfg, commands) {
-  const response = await fetch(cfg.url + '/pipeline', {
-    method: 'POST',
-    headers: { Authorization: 'Bearer ' + cfg.token, 'Content-Type': 'application/json' },
-    body: JSON.stringify(commands),
-  });
-  if (!response.ok) throw new Error('Redis responded with ' + response.status);
-  const results = await response.json();
-  return results.map((entry) => {
-    if (entry.error) throw new Error(entry.error);
-    return entry.result;
-  });
-}
 
 const hashId = (id) => crypto.createHash('sha256').update(id).digest('hex').slice(0, 32);
 
