@@ -101,3 +101,13 @@ Node.js v24.22.2
     e2e/smoke.spec.js:27:1 › axe: no serious or critical violations ────────────────────────────────
 
 ▶ 6/6 Commit and push
+[main 9f881d7] fix(a11y): skip link, main landmark, untrack logs
+ 5 files changed, 109 insertions(+), 474 deletions(-)
+ create mode 100644 fix-a11y.log
+ delete mode 100644 fix-all.log
+ delete mode 100644 fix-all.sh
+error: cannot pull with rebase: You have unstaged changes.
+error: Please commit or stash them.
+To https://github.com/adityatiw142-cloud/work-ho-jaaye
+   6278903..9f881d7  main -> main
+⚠ Pushed, but e2e still reports issues. Paste axe-report.txt (above) to me.

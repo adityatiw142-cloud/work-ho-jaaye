@@ -4,17 +4,13 @@
 [![CodeQL](https://github.com/adityatiw142-cloud/work-ho-jaaye/actions/workflows/codeql.yml/badge.svg)](https://github.com/adityatiw142-cloud/work-ho-jaaye/actions/workflows/codeql.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
+**Live demo: [work-ho-jaaye.vercel.app](https://work-ho-jaaye.vercel.app)**
+
 RoomCo is an AI-powered hostel court. Upload a mess thali photo or file a roommate dispute and get a funny, fair verdict in about 30 seconds, powered by Google Gemini.
 
 ## The problem
 
 Hostel life runs on small disputes: bad mess food, shared expenses, roommate rules. They usually end in arguments or in nothing at all. RoomCo turns them into a structured, light-hearted process: submit the case, get an impartial AI verdict with a fair split of blame and expenses, and a punishment to carry out.
-
-<!-- why -->
-
-## Why this matters
-
-Shared living creates constant low-level friction: food quality, who paid for what, noise, chores. Most students either let it build up or have a tense argument. RoomCo gives a neutral third voice and a light-hearted format, so small conflicts get named and settled early. The verdict splits blame and shared expenses in a transparent way, and the punishment is a small, time-boxed task. Verdicts are for fun and do not replace talking to each other or to hostel authorities when something is serious.
 
 ## Features
 
@@ -32,7 +28,7 @@ Vanilla HTML, CSS and JavaScript (no build step), Vercel serverless functions, G
 
 ## Project structure
 
-```text
+```
 index.html              markup only
 assets/css/             styles.css, a11y.css
 assets/js/NN-*.js       app logic, one file per feature, loaded in numeric order
@@ -45,22 +41,34 @@ api/_auth.cjs           passcode hashing and signed expiring tokens
 api/_redis.cjs          shared Upstash Redis client
 api/_verdict.cjs        shared verdict prompt and parsing
 tests/                  unit, API, accessibility and header tests
+e2e/                    end-to-end tests
 docs/ARCHITECTURE.md    request flow and design decisions
+docs/API.md             endpoints, status codes and request guards
 ```
 
 ## Getting started
 
-    git clone https://github.com/adityatiw142-cloud/work-ho-jaaye.git
-    cd work-ho-jaaye
-    npm ci
-    npm run check
-    npx vercel dev
+```
+git clone https://github.com/adityatiw142-cloud/work-ho-jaaye.git
+cd work-ho-jaaye
+npm ci
+cp .env.example .env.local
+npm run check
+npx vercel dev
+```
 
-Set `GEMINI_API_KEY` in your environment (or in Vercel under Settings, Environment Variables) to enable the AI judge.
+Set `GEMINI_API_KEY` in `.env.local` (or in Vercel under Settings, Environment Variables) to enable the AI judge.
 
-| Variable         | Required | Purpose                               |
-| ---------------- | -------- | ------------------------------------- |
-| `GEMINI_API_KEY` | Yes      | Authenticates calls to the Gemini API |
+## Environment variables
+
+| Variable                   | Required | Purpose                                                             |
+| -------------------------- | -------- | ------------------------------------------------------------------- |
+| `GEMINI_API_KEY`           | Yes      | Authenticates calls to the Gemini API                               |
+| `UPSTASH_REDIS_REST_URL`   | No       | REST endpoint of the Redis database (leaderboard, Friends Court)    |
+| `UPSTASH_REDIS_REST_TOKEN` | No       | REST token (keep it secret)                                         |
+| `AUTH_SECRET`              | No       | Signs login tokens. If unset, a key is derived from the Redis token |
+
+Vercel's own Upstash integration sets `KV_REST_API_URL` and `KV_REST_API_TOKEN`, which work too.
 
 ## Scripts
 
@@ -73,27 +81,33 @@ Set `GEMINI_API_KEY` in your environment (or in Vercel under Settings, Environme
 | `npm run format:check`  | Verifies formatting (used in CI)      |
 | `npm run check`         | Lint, format check and tests together |
 
+## Shared leaderboard (optional)
+
+Rooms can compete across devices through a small Upstash Redis database. Create a free database at upstash.com, add the Redis variables above in Vercel, then redeploy. Without them the app keeps progress in the browser only. Room data expires after 30 days without an update.
+
+## Friends Court (online)
+
+Create an online account, add friends by username and file a case against any friend. The friend answers with their side, then the AI judge rules with a blame split and a light punishment. It uses the same Upstash Redis database as the shared leaderboard, so no extra services are needed.
+
+Privacy: usernames, friend links and case text are stored in your Upstash database. Accounts expire after 180 days without a login and cases after 90 days.
+
 ## Security
 
 - API key lives only in server-side environment variables.
 - Input sanitizing, payload size limits and per-IP rate limiting on the judge endpoint.
 - Security headers via `vercel.json`: Content-Security-Policy where compatible, HSTS, nosniff, frame denial, referrer and permissions policies.
-- Friends Court accounts use `/api/social` (hashed passcodes, expiring signed tokens, rate limits, input guards). The local PIN gate is only a convenience lock. See [SECURITY.md](SECURITY.md).
+- Friends Court accounts use `/api/social` (hashed passcodes, expiring signed tokens, rate limits, input guards). The local PIN gate is only a convenience lock.
+- The legacy `/api/fcourt` endpoint is retired (410) and covered by tests.
+
+See [SECURITY.md](SECURITY.md) and [docs/API.md](docs/API.md).
 
 ## Known limitations
 
 The shared leaderboard needs Upstash Redis credentials; without them progress stays in the browser. Verdicts are for fun.
 
-## License
-
-[MIT](LICENSE)
-
-## API
-
-See [docs/API.md](docs/API.md) for the endpoints, status codes and request guards.
-
 ## Roadmap
 
+- Service worker for full offline support (web manifest is already in place).
 - Hindi and English toggle for verdict text.
 - Per-hostel rooms with invite codes.
 
@@ -101,64 +115,6 @@ See [docs/API.md](docs/API.md) for the endpoints, status codes and request guard
 
 Contributions are welcome, see [CONTRIBUTING.md](CONTRIBUTING.md). Notable changes are listed in [CHANGELOG.md](CHANGELOG.md).
 
-## Shared leaderboard (optional)
+## License
 
-Rooms can compete across devices through a small Upstash Redis database. Create a free database at upstash.com and add these variables in Vercel (Settings, Environment Variables), then redeploy:
-
-| Variable                   | Purpose                       |
-| -------------------------- | ----------------------------- |
-| `UPSTASH_REDIS_REST_URL`   | REST endpoint of the database |
-| `UPSTASH_REDIS_REST_TOKEN` | REST token (keep it secret)   |
-
-Vercel's own Upstash integration sets `KV_REST_API_URL` and `KV_REST_API_TOKEN`, which work too. Without these variables the app keeps progress in the browser only. Room data expires after 30 days without an update.
-
-## Friends Court (online)
-
-Create an online account, add friends by username and file a case against any friend. The friend answers with their side, then the AI judge rules with a blame split and a light punishment. It uses the same Upstash Redis database as the shared leaderboard, so no extra services are needed.
-
-| Variable      | Required | Purpose                                                             |
-| ------------- | -------- | ------------------------------------------------------------------- |
-| `AUTH_SECRET` | No       | Signs login tokens. If unset, a key is derived from the Redis token |
-
-Privacy: usernames, friend links and case text are stored in your Upstash database. Accounts expire after 180 days without a login and cases after 90 days.
-
-### Security note
-
-Friends Court runs only on `/api/social`. The legacy `/api/fcourt` endpoint is retired (410) and covered by tests. See `docs/API.md`.
-
-<!-- criteria -->
-
-## Evaluation criteria mapping
-
-| Criterion         | Where it lives                                                                          |
-| ----------------- | --------------------------------------------------------------------------------------- |
-| Code quality      | ESLint, Prettier, one JS file per feature, `npm run check` in CI                        |
-| Security          | Input guards, rate limits, signed tokens, CSP/HSTS headers, CodeQL, `SECURITY.md`       |
-| Efficiency        | No build step, asset cache headers, network-first service worker, `no-store` on the API |
-| Testing           | Node test runner: unit, API, accessibility, header, health and service-worker tests     |
-| Accessibility     | Skip link, landmarks, ARIA labels, keyboard support, reduced motion                     |
-| Google services   | Gemini API for verdicts and complaint letters, with an offline fallback                 |
-| Problem alignment | Turns everyday hostel disputes into a fair, structured process                          |
-
-Health check: `GET /api/health`. The app is installable and works offline for the shell.
-
-<!-- google -->
-
-## Google services
-
-| Service            | How it is used                                                                                  | Status   |
-| ------------------ | ----------------------------------------------------------------------------------------------- | -------- |
-| Gemini API         | Verdicts, roasts and complaint letters via `api/judge.js`                                       | Live     |
-| Google Calendar    | Saza deadline reminders through a pre-filled event link (no API key)                            | Live     |
-| Google Analytics 4 | Optional usage stats, only when the `ga-measurement-id` meta tag is set and Do Not Track is off | Optional |
-| Vertex AI          | Managed upgrade path for the Gemini calls                                                       | Planned  |
-
-## Problem to solution
-
-See [docs/PROBLEM_STATEMENT.md](docs/PROBLEM_STATEMENT.md) for how each feature maps to the problem,
-and [docs/ACCESSIBILITY.md](docs/ACCESSIBILITY.md) for the accessibility approach and checklist.
-
-## Quality gates
-
-`npm run validate` runs lint, format check, unit tests and Playwright e2e with axe accessibility scans.
-CI (`.github/workflows/quality.yml`) also runs `npm audit` on every push and pull request.
+[MIT](LICENSE)
