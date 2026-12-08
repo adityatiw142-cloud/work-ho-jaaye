@@ -22,3 +22,8 @@ node_modules
 test-results
 playwright-report
 .vercel
+axe-report.txt
+fix-a11y.log
+fix-a11y.sh
+fix-all.log
+fix-all.sh
