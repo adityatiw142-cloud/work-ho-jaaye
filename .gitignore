@@ -10,3 +10,8 @@ node_modules/
 
 .backup/
 *.roomco-backup
+.vercel
+.env*
+node_modules
+.env*.local
+coverage

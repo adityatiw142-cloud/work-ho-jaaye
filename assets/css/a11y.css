@@ -34,19 +34,21 @@
   }
 }
 
-/* a11y-hardening */
+/* a11y-hardening-v2 */
 :focus-visible {
   outline: 3px solid #1a73e8;
   outline-offset: 2px;
+  box-shadow: 0 0 0 2px #fff;
 }
-button,
-[role='button'],
-a.btn,
-input,
-select,
-textarea {
-  min-height: 44px;
-  min-width: 44px;
+@media (pointer: coarse) {
+  button,
+  [role='button'],
+  select,
+  summary,
+  a.btn,
+  input:not([type='checkbox']):not([type='radio']):not([type='range']) {
+    min-height: 44px;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   *,
@@ -61,6 +63,7 @@ textarea {
 @media (forced-colors: active) {
   :focus-visible {
     outline: 3px solid Highlight;
+    box-shadow: none;
   }
   button,
   [role='button'] {

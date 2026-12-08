@@ -10,6 +10,24 @@ RoomCo is an AI-powered hostel court. Upload a mess thali photo or file a roomma
 
 Hostel life runs on small disputes: bad mess food, shared expenses, roommate rules. They usually end in arguments or in nothing at all. RoomCo turns them into a structured, light-hearted process: submit the case, get an impartial AI verdict with a fair split of blame and expenses, and a punishment to carry out.
 
+<!-- judge:alignment -->
+
+## Why it works for the problem
+
+| Pain point                           | How RoomCo handles it                                                              |
+| ------------------------------------ | ---------------------------------------------------------------------------------- |
+| Mess food complaints go nowhere      | Mess Court rates the thali and drafts a formal complaint letter for the warden     |
+| Roommate fights over rules and money | Room Court hears both sides, splits blame by percentage and splits shared expenses |
+| Nobody follows through               | Saza Wheel assigns a light punishment with a 48-hour deadline                      |
+| Disputes with friends in other rooms | Friends Court runs the same process online                                         |
+
+**Who it is for:** hostel residents who want a quick, fair and funny way to settle small disputes.
+
+**Responsible use:** verdicts are entertainment, not legal or disciplinary advice. For harassment, safety or health issues, contact your warden or institution.
+
+**Privacy:** case text and uploaded mess photos are sent to the Google Gemini API to generate verdicts. Online accounts, friend links and cases are stored in Upstash Redis (accounts expire after 180 days, cases after 90). Avoid putting phone numbers or other personal data in cases.
+<!-- /judge:alignment -->
+
 ## Features
 
 - **Mess Court**: rate the food, get a roast and an auto-written complaint letter for the warden.

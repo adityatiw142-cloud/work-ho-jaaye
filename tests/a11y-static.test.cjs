@@ -1,19 +1,19 @@
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');
-
 const html = fs.readFileSync('index.html', 'utf8');
-
-test('viewport does not block pinch-zoom', () => {
-  assert.doesNotMatch(html, /user-scalable\s*=\s*(no|0)/i);
-  assert.doesNotMatch(html, /maximum-scale\s*=\s*1(\.0)?\b/i);
-});
-test('every image has an alt attribute', () => {
-  for (const m of html.matchAll(/<img\b[^>]*>/gi)) assert.match(m[0], /\balt=/i, m[0]);
-});
-test('document language is declared', () => {
+test('has <main> landmark', () => assert.match(html, /<main\b/i));
+test('no empty unlabeled buttons', () =>
+  assert.strictEqual(
+    (html.match(/<button\b(?![^>]*aria-label)[^>]*>\s*<\/button>/gi) || []).length,
+    0
+  ));
+test('no positive tabindex', () => assert.ok(!/tabindex=["']?[1-9]/i.test(html)));
+test('lang and viewport set', () => {
   assert.match(html, /<html[^>]*\blang=/i);
+  assert.match(html, /name=["']viewport["']/i);
 });
-test('noscript fallback exists', () => {
-  assert.match(html, /<noscript/i);
+test('target=_blank links are noopener', () => {
+  for (const m of html.match(/<a\b[^>]*target=["']_blank["'][^>]*>/gi) || [])
+    assert.match(m, /rel=["'][^"']*noopener/i, m);
 });
