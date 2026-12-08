@@ -1,7 +1,7 @@
 # RoomCo 🏛️ — Hostel ka apna Supreme Court
 
-[![CI](https://github.com/Aditiw14/Roomcourt2.0/actions/workflows/ci.yml/badge.svg)](https://github.com/Aditiw14/Roomcourt2.0/actions/workflows/ci.yml)
-[![CodeQL](https://github.com/Aditiw14/Roomcourt2.0/actions/workflows/codeql.yml/badge.svg)](https://github.com/Aditiw14/Roomcourt2.0/actions/workflows/codeql.yml)
+[![CI](https://github.com/adityatiw142-cloud/work-ho-jaaye/actions/workflows/ci.yml/badge.svg)](https://github.com/adityatiw142-cloud/work-ho-jaaye/actions/workflows/ci.yml)
+[![CodeQL](https://github.com/adityatiw142-cloud/work-ho-jaaye/actions/workflows/codeql.yml/badge.svg)](https://github.com/adityatiw142-cloud/work-ho-jaaye/actions/workflows/codeql.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
 RoomCo is an AI-powered hostel court. Upload a mess thali photo or file a roommate dispute and get a funny, fair verdict in about 30 seconds, powered by Google Gemini.
@@ -44,7 +44,7 @@ docs/ARCHITECTURE.md    request flow and design decisions
 
 ## Getting started
 
-    git clone https://github.com/Aditiw14/Roomcourt2.0.git
+    git clone https://github.com/adityatiw142-cloud/work-ho-jaaye.git
     cd RoomCourt
     npm ci
     npm run check

@@ -8,10 +8,11 @@
     "lint": "eslint .",
     "format": "prettier --write . --ignore-unknown",
     "format:check": "prettier --check . --ignore-unknown",
-    "check": "npm run lint && npm run format:check && npm test"
+    "check": "npm run lint && npm run format:check && npm test",
+    "dev": "vercel dev"
   },
   "engines": {
-    "node": ">=18"
+    "node": ">=20"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",
@@ -23,7 +24,7 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Aditiw14/RoomCourt.git"
+    "url": "git+https://github.com/adityatiw142-cloud/work-ho-jaaye.git"
   },
   "keywords": [
     "hostel",
@@ -34,7 +35,7 @@
     "hackathon"
   ],
   "bugs": {
-    "url": "https://github.com/Aditiw14/RoomCourt/issues"
+    "url": "https://github.com/adityatiw142-cloud/work-ho-jaaye/issues"
   },
-  "homepage": "https://github.com/Aditiw14/RoomCourt#readme"
+  "homepage": "https://github.com/adityatiw142-cloud/work-ho-jaaye#readme"
 }
