@@ -1,0 +1,182 @@
+
+▶ 1/11 README: fix stale repo links, badges and clone path
+
+▶ 2/11 package.json metadata and gitignore
+
+▶ 3/11 Remove dead lint config if nothing references it
+  ℹ kept (still referenced or absent)
+
+▶ 4/11 index.html: accessibility and performance hardening
+  ✔ added defer to external scripts (execution order preserved)
+  ✔ 0 <img> without alt set to alt="" (review any that are meaningful)
+
+▶ 5/11 vercel.json: security headers, CSP directives, asset caching
+
+▶ 6/11 Repo hygiene: Dependabot, CODEOWNERS, templates, quality workflow
+
+▶ 7/11 Tests: static quality, security and accessibility guards
+
+▶ 8/11 Docs: problem statement, accessibility, README alignment section
+
+▶ 9/11 Auto-fix lint, formatting and vulnerable dependencies
+
+/workspaces/work-ho-jaaye/api/_guard.cjs
+   7:14  warning  Unexpected control character(s) in regular expression: \x00, \x1f                          no-control-regex
+  50:14  warning  Unexpected control character(s) in regular expression: \x00, \x08, \x0b, \x0c, \x0e, \x1f  no-control-regex
+
+✖ 2 problems (0 errors, 2 warnings)
+
+
+▶ 10/11 Code-quality report (what still needs human refactoring)
+-- largest source files (lines)
+  4528 total
+   876 assets/js/09-friends-court.js
+   628 assets/js/07-roomco-game-layer.js
+   405 api/social.js
+   373 assets/js/04-routing.js
+   336 assets/js/03-sound-toast-confetti.js
+   334 assets/js/10-friends-court-section.js
+   294 assets/js/06-room-court.js
+-- console.log / TODO / eval / innerHTML counts
+console\.log     0
+TODO|FIXME       0
+\beval\(         0
+innerHTML        9
+
+▶ 11/11 Gate, commit, deploy
+
+> roomco-hostel-court@1.3.0 check
+> npm run lint && npm run format:check && npm test
+
+
+> roomco-hostel-court@1.3.0 lint
+> eslint .
+
+
+/workspaces/work-ho-jaaye/api/_guard.cjs
+   7:14  warning  Unexpected control character(s) in regular expression: \x00, \x1f                          no-control-regex
+  50:14  warning  Unexpected control character(s) in regular expression: \x00, \x08, \x0b, \x0c, \x0e, \x1f  no-control-regex
+
+✖ 2 problems (0 errors, 2 warnings)
+
+
+> roomco-hostel-court@1.3.0 format:check
+> prettier --check . --ignore-unknown
+
+Checking formatting...
+All matched files use Prettier code style!
+
+> roomco-hostel-court@1.3.0 test
+> node --test
+
+✔ a11y.js never labels unlabeled controls with a meaningless "action" (1.76766ms)
+✔ viewport does not block pinch-zoom (1.138936ms)
+✔ every image has an alt attribute (0.418091ms)
+✔ document language is declared (0.19833ms)
+✔ noscript fallback exists (0.188902ms)
+✔ guard lets normal requests through (1.446752ms)
+✔ guard answers 429 once the per-IP limit is exceeded (0.488873ms)
+✔ guard answers 413 for oversized payloads (0.339925ms)
+✔ judge endpoint rejects oversized POSTs before calling the model (1.585229ms)
+✔ social rejects non-POST methods with 405 and an Allow header (13.890819ms)
+✔ social rejects an unparseable JSON string body without crashing (1.561095ms)
+✔ rooms rate-limits a client that floods the endpoint with 429 (8.46708ms)
+✔ legacy /api/fcourt is retired with HTTP 410 (1.055802ms)
+✔ index.html loads the secure Friends Court only (0.346046ms)
+✔ builds a Google Calendar template link 48h ahead (1.520149ms)
+✔ encodes untrusted titles and clamps hours (0.186548ms)
+✔ empty title falls back to a default (0.310879ms)
+✔ sanitize strips tags and control chars (1.271093ms)
+✔ sanitize truncates (0.397954ms)
+✔ sanitize rejects non-strings (0.221354ms)
+✔ rateLimit blocks after limit (0.35881ms)
+✔ rateLimit resets after window (0.348431ms)
+✔ health endpoint returns ok JSON and rejects POST (5.023911ms)
+✔ service worker never intercepts the API (0.451993ms)
+✔ index.html registers the worker and links the manifest (0.599429ms)
+✔ vercel.json keeps core security headers (0.411037ms)
+✔ Content-Security-Policy blocks inline scripts and plugins (1.265563ms)
+✔ transport and framing headers are set (0.397222ms)
+✔ repository has no stray archives (1.565833ms)
+✔ project documents exist (0.441024ms)
+✔ package.json exposes quality scripts (0.441955ms)
+RoomCo judge error: network down
+RoomCo judge error: network down
+RoomCo judge error: Unexpected token 'o', "not json at all" is not valid JSON
+RoomCo judge error: Unexpected token 'o', "not json at all" is not valid JSON
+✔ judge handler returns well-formed HTTP responses across success and failure paths (24.709639ms)
+✔ judge sanitizes the body after the guard and before calling the model (0.900481ms)
+✔ judge rejects malformed or non-object bodies with HTTP 400 (3.83449ms)
+✔ judge endpoint uses the request guard (0.982103ms)
+✔ guard runs before the upstream Gemini call (0.254214ms)
+✔ API key comes from environment, not source (0.256138ms)
+✔ upstream errors are handled (0.154358ms)
+✔ page declares description and social metadata (1.823244ms)
+✔ favicon is declared (0.358369ms)
+✔ robots.txt and security.txt are published (0.550829ms)
+✔ manifest is valid JSON with required fields (1.039821ms)
+✔ index.html has lang, viewport, description and manifest link (0.472172ms)
+✔ no credentials means not configured (1.608634ms)
+✔ Upstash names are preferred (0.982544ms)
+✔ Vercel KV names work (0.304188ms)
+✔ prefixed names from a custom integration prefix work (0.79806ms)
+✔ the read-only token is never used for writes (0.616461ms)
+✔ index.html references only local assets that exist (1.994685ms)
+✔ package.json carries the metadata a reviewer expects (0.371854ms)
+✔ no API keys or tokens are committed in app source (3.139803ms)
+✔ index.html has title, viewport, lang (1.147904ms)
+✔ accessibility assets are linked (0.373226ms)
+✔ vercel.json is valid and has security headers (0.484444ms)
+✔ no hardcoded API keys in source (2.345159ms)
+✔ api folder has handlers (0.364691ms)
+✔ a11y.js parses (2.333608ms)
+✔ without Redis credentials GET reports not configured (2.459092ms)
+✔ without Redis credentials POST is a harmless no-op (0.737457ms)
+✔ other methods are rejected (1.505721ms)
+✔ a posted room can be read back with its id and fields (3.156555ms)
+✔ updating the same room does not create a duplicate (0.887146ms)
+✔ rejects bodies without an id and oversized payloads (0.607114ms)
+✔ markup characters and prototype keys never reach storage (0.502218ms)
+✔ store outages surface as 502 instead of crashing (0.344423ms)
+✔ strips markup characters and control codes but keeps newlines (1.225439ms)
+✔ caps long text, arrays and non-finite numbers (0.579211ms)
+✔ keeps image payloads intact but only a few per request (4.067085ms)
+✔ keeps long raw base64 image strings (0.622182ms)
+✔ drops prototype-pollution keys (0.975172ms)
+✔ limits nesting depth (0.325387ms)
+✔ index.html basics (1.367984ms)
+✔ every img has alt (0.399475ms)
+✔ local scripts and styles exist (0.903447ms)
+✔ vercel.json is valid and has security headers (1.544314ms)
+✔ no API keys committed (19.213828ms)
+✔ reports not configured without Redis credentials (3.525093ms)
+✔ accounts: register, login, duplicates and validation (248.168861ms)
+✔ accounts: repeated wrong passcodes lock the account (411.771972ms)
+✔ private actions need a valid token (39.616565ms)
+✔ friends: request, accept, mutual request, decline and removal (97.736231ms)
+✔ cases can only be filed against friends (92.993724ms)
+✔ markup in case text is stripped before storage (70.094034ms)
+✔ defendant response triggers an AI verdict that is validated (81.232154ms)
+✔ falls back to an offline ruling when the AI is down or misbehaves (221.54233ms)
+✔ judging in absentia only works after 48 hours; claimant can withdraw (76.948234ms)
+✔ limits how many cases can wait for a defence (64.474983ms)
+✔ storage outages become a generic 502 without leaking details (38.016698ms)
+✔ html: lang, viewport, title and description exist (1.207355ms)
+✔ html: every img has an alt attribute (0.254315ms)
+✔ html: skip link target exists (0.26787ms)
+✔ security: CSP locks down objects, base, forms and framing (1.206573ms)
+✔ security: core headers present (0.184985ms)
+✔ security: no secrets tracked or committed (22.800686ms)
+✔ quality: package metadata and docs are complete (0.502879ms)
+✔ split assets are referenced and exist (1.159285ms)
+✔ every JS module parses (5.265703ms)
+✔ no large inline script remains in index.html (0.696902ms)
+✔ no hardcoded API keys in assets (1.530878ms)
+ℹ tests 99
+ℹ suites 0
+ℹ pass 99
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 6507.519806

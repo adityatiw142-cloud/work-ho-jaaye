@@ -152,3 +152,13 @@ Health check: `GET /api/health`. The app is installable and works offline for th
 | Google Calendar    | Saza deadline reminders through a pre-filled event link (no API key)                            | Live     |
 | Google Analytics 4 | Optional usage stats, only when the `ga-measurement-id` meta tag is set and Do Not Track is off | Optional |
 | Vertex AI          | Managed upgrade path for the Gemini calls                                                       | Planned  |
+
+## Problem to solution
+
+See [docs/PROBLEM_STATEMENT.md](docs/PROBLEM_STATEMENT.md) for how each feature maps to the problem,
+and [docs/ACCESSIBILITY.md](docs/ACCESSIBILITY.md) for the accessibility approach and checklist.
+
+## Quality gates
+
+`npm run validate` runs lint, format check, unit tests and Playwright e2e with axe accessibility scans.
+CI (`.github/workflows/quality.yml`) also runs `npm audit` on every push and pull request.
