@@ -10,6 +10,12 @@ RoomCo is an AI-powered hostel court. Upload a mess thali photo or file a roomma
 
 Hostel life runs on small disputes: bad mess food, shared expenses, roommate rules. They usually end in arguments or in nothing at all. RoomCo turns them into a structured, light-hearted process: submit the case, get an impartial AI verdict with a fair split of blame and expenses, and a punishment to carry out.
 
+<!-- why -->
+
+## Why this matters
+
+Shared living creates constant low-level friction: food quality, who paid for what, noise, chores. Most students either let it build up or have a tense argument. RoomCo gives a neutral third voice and a light-hearted format, so small conflicts get named and settled early. The verdict splits blame and shared expenses in a transparent way, and the punishment is a small, time-boxed task. Verdicts are for fun and do not replace talking to each other or to hostel authorities when something is serious.
+
 ## Features
 
 - **Mess Court**: rate the food, get a roast and an auto-written complaint letter for the warden.
@@ -135,3 +141,14 @@ Friends Court runs only on `/api/social`. The legacy `/api/fcourt` endpoint is r
 | Problem alignment | Turns everyday hostel disputes into a fair, structured process                          |
 
 Health check: `GET /api/health`. The app is installable and works offline for the shell.
+
+<!-- google -->
+
+## Google services
+
+| Service            | How it is used                                                                                  | Status   |
+| ------------------ | ----------------------------------------------------------------------------------------------- | -------- |
+| Gemini API         | Verdicts, roasts and complaint letters via `api/judge.js`                                       | Live     |
+| Google Calendar    | Saza deadline reminders through a pre-filled event link (no API key)                            | Live     |
+| Google Analytics 4 | Optional usage stats, only when the `ga-measurement-id` meta tag is set and Do Not Track is off | Optional |
+| Vertex AI          | Managed upgrade path for the Gemini calls                                                       | Planned  |

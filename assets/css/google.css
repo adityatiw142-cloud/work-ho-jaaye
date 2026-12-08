@@ -1,0 +1,52 @@
+.gcal-panel {
+  max-width: 40rem;
+  margin: 2rem auto;
+  padding: 1rem 1.25rem;
+  border: 1px solid currentColor;
+  border-radius: 12px;
+}
+.gcal-panel label {
+  display: block;
+  margin-top: 0.75rem;
+  font-weight: 600;
+}
+.gcal-panel input,
+.gcal-panel select {
+  width: 100%;
+  box-sizing: border-box;
+  margin-top: 0.25rem;
+  padding: 0.5rem;
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: 1px solid currentColor;
+  border-radius: 6px;
+}
+.gcal-panel select option {
+  color: #111;
+  background: #fff;
+}
+.gcal-panel a {
+  display: inline-block;
+  margin-top: 1rem;
+  padding: 0.6rem 1rem;
+  border: 2px solid currentColor;
+  border-radius: 8px;
+  font-weight: 700;
+  text-decoration: none;
+  color: inherit;
+}
+.gcal-panel a:focus-visible,
+.gcal-panel input:focus-visible,
+.gcal-panel select:focus-visible {
+  outline: 3px solid currentColor;
+  outline-offset: 3px;
+}
+.gcal-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
