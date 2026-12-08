@@ -10,15 +10,19 @@
     "format:check": "prettier --check . --ignore-unknown",
     "check": "npm run lint && npm run format:check && npm test",
     "dev": "vercel dev",
-    "audit": "npm audit --omit=dev --audit-level=high"
+    "audit": "npm audit --omit=dev --audit-level=high",
+    "test:e2e": "playwright test"
   },
   "engines": {
     "node": ">=20"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@eslint/js": "^9.39.5",
+    "@playwright/test": "^1.65.2",
     "eslint": "^9.39.5",
     "globals": "^15.15.0",
+    "http-server": "^14.1.1",
     "prettier": "^3.10.1"
   },
   "description": "RoomCo: an AI-powered hostel court for mess food and roommate disputes (vanilla JS, Vercel functions, Gemini)",
