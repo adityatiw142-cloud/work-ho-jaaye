@@ -45,7 +45,7 @@ docs/ARCHITECTURE.md    request flow and design decisions
 ## Getting started
 
     git clone https://github.com/adityatiw142-cloud/work-ho-jaaye.git
-    cd RoomCourt
+    cd work-ho-jaaye
     npm ci
     npm run check
     npx vercel dev

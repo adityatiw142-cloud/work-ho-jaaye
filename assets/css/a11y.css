@@ -33,3 +33,37 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* a11y-hardening */
+:focus-visible {
+  outline: 3px solid #1a73e8;
+  outline-offset: 2px;
+}
+button,
+[role='button'],
+a.btn,
+input,
+select,
+textarea {
+  min-height: 44px;
+  min-width: 44px;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+@media (forced-colors: active) {
+  :focus-visible {
+    outline: 3px solid Highlight;
+  }
+  button,
+  [role='button'] {
+    border: 1px solid ButtonText;
+  }
+}
