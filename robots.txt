@@ -1,2 +1,3 @@
 User-agent: *
 Allow: /
+Sitemap: https://work-ho-jaaye.vercel.app/sitemap.xml

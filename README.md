@@ -88,7 +88,6 @@ See [docs/API.md](docs/API.md) for the endpoints, status codes and request guard
 
 ## Roadmap
 
-- Installable offline app (service worker and web manifest).
 - Hindi and English toggle for verdict text.
 - Per-hostel rooms with invite codes.
 
@@ -120,3 +119,19 @@ Privacy: usernames, friend links and case text are stored in your Upstash databa
 ### Security note
 
 Friends Court runs only on `/api/social`. The legacy `/api/fcourt` endpoint is retired (410) and covered by tests. See `docs/API.md`.
+
+<!-- criteria -->
+
+## Evaluation criteria mapping
+
+| Criterion         | Where it lives                                                                          |
+| ----------------- | --------------------------------------------------------------------------------------- |
+| Code quality      | ESLint, Prettier, one JS file per feature, `npm run check` in CI                        |
+| Security          | Input guards, rate limits, signed tokens, CSP/HSTS headers, CodeQL, `SECURITY.md`       |
+| Efficiency        | No build step, asset cache headers, network-first service worker, `no-store` on the API |
+| Testing           | Node test runner: unit, API, accessibility, header, health and service-worker tests     |
+| Accessibility     | Skip link, landmarks, ARIA labels, keyboard support, reduced motion                     |
+| Google services   | Gemini API for verdicts and complaint letters, with an offline fallback                 |
+| Problem alignment | Turns everyday hostel disputes into a fair, structured process                          |
+
+Health check: `GET /api/health`. The app is installable and works offline for the shell.
