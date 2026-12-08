@@ -13,3 +13,7 @@ node_modules/
 
 playwright-report/
 test-results/
+fix-all.log
+fix-all.sh
+fix-a11y.sh
+axe-report.txt
